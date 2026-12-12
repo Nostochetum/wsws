@@ -214,57 +214,51 @@ def parse_and_run_whitespace(code, stdin_text=""):
                             raise IndexError("ヒープ取得に必要なアドレスがありません")
                         addr = stack.pop()
                         stack.append(heap.get(addr, 0))
-                elif c2 == 'L' and c3 == 'L':
-                    pass
-
-            if imp == 'T' and idx - 2 >= 0:
-                pass
-
-            if idx >= 2 and tokens[idx - 2] == 'T' and tokens[idx - 1] == 'L' and idx < length and tokens[idx] == 'L':
-                idx += 1
-                if idx >= length:
-                    break
-                io_cmd = tokens[idx]
-                idx += 1
-                if io_cmd == 'S':
-                    if idx >= length:
-                        break
-                    ch_cmd = tokens[idx]
-                    idx += 1
-                    if ch_cmd == 'S':
-                        if stack:
-                            char_code = stack.pop()
-                            output_bytes.append(char_code & 0xFF)
-                    elif ch_cmd == 'T':
-                        if stack:
-                            num_val = stack.pop()
-                            output_bytes.extend(str(num_val).encode('utf-8'))
-                elif io_cmd == 'T':
-                    if idx >= length:
-                        break
-                    in_cmd = tokens[idx]
-                    idx += 1
-                    if in_cmd == 'S':
-                        if not stack:
-                            raise IndexError("入力格納先アドレスがありません")
-                        addr = stack.pop()
-                        if input_chars:
-                            ch = input_chars.pop(0)
-                            heap[addr] = ord(ch)
-                        else:
-                            heap[addr] = -1
-                    elif in_cmd == 'T':
-                        if not stack:
-                            raise IndexError("入力格納先アドレスがありません")
-                        addr = stack.pop()
-                        while input_chars and input_chars[0] in (' ', '\t', '\n', '\r'):
-                            input_chars.pop(0)
-                        num_str = ""
-                        if input_chars and input_chars[0] == '-':
-                            num_str += input_chars.pop(0)
-                        while input_chars and input_chars[0] in '0123456789':
-                            num_str += input_chars.pop(0)
-                        heap[addr] = int(num_str) if num_str and num_str != '-' else 0
+                    elif c3 == 'L':
+                        # I/O 命令 (TL + L + ...)
+                        if idx >= length:
+                            break
+                        io_cmd = tokens[idx]
+                        idx += 1
+                        if io_cmd == 'S':
+                            if idx >= length:
+                                break
+                            ch_cmd = tokens[idx]
+                            idx += 1
+                            if ch_cmd == 'S':
+                                if stack:
+                                    char_code = stack.pop()
+                                    output_bytes.append(char_code & 0xFF)
+                            elif ch_cmd == 'T':
+                                if stack:
+                                    num_val = stack.pop()
+                                    output_bytes.extend(str(num_val).encode('utf-8'))
+                        elif io_cmd == 'T':
+                            if idx >= length:
+                                break
+                            in_cmd = tokens[idx]
+                            idx += 1
+                            if in_cmd == 'S':
+                                if not stack:
+                                    raise IndexError("入力格納先アドレスがありません")
+                                addr = stack.pop()
+                                if input_chars:
+                                    ch = input_chars.pop(0)
+                                    heap[addr] = ord(ch)
+                                else:
+                                    heap[addr] = -1
+                            elif in_cmd == 'T':
+                                if not stack:
+                                    raise IndexError("入力格納先アドレスがありません")
+                                addr = stack.pop()
+                                while input_chars and input_chars[0] in (' ', '\t', '\n', '\r'):
+                                    input_chars.pop(0)
+                                num_str = ""
+                                if input_chars and input_chars[0] == '-':
+                                    num_str += input_chars.pop(0)
+                                while input_chars and input_chars[0] in '0123456789':
+                                    num_str += input_chars.pop(0)
+                                heap[addr] = int(num_str) if num_str and num_str != '-' else 0
 
             elif imp == 'L':
                 if idx + 1 >= length:
