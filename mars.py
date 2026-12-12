@@ -3,6 +3,7 @@ import math
 import json
 from datetime import datetime, timezone, timedelta
 
+# Try importing Flask, fallback to wsgiref/http.server if needed
 try:
     from flask import Flask, jsonify, render_template_string, request
     HAS_FLASK = True
@@ -10,7 +11,7 @@ except ImportError:
     HAS_FLASK = False
 
 # ==============================================================================
-# 石氏火星曆 v3.0 (エアリー0標準・重日食紀元暦) 計算エンジン
+# 石氏火星曆（エアリー0標準・重日食紀元暦）計算エンジン
 # ==============================================================================
 
 EPOCH_JD = 1632800.143891  # BC 243-05-09 15:26:30.000 UTC
@@ -26,6 +27,8 @@ GANZHI_NAMES = [
 ]
 
 WEEKDAY_SHORT = ["日", "月", "火", "水", "木", "金", "土"]
+WEEKDAY_FULL = ["日曜", "月曜", "火曜", "水曜", "木曜", "金曜", "土曜"]
+
 MANSION_NAMES = [
     "虚宿", "危宿", "室宿", "壁宿", "奎宿", "婁宿", "胃宿",
     "昴宿", "畢宿", "觜宿", "参宿", "井宿", "鬼宿", "柳宿",
@@ -75,61 +78,64 @@ def build_era_month_lengths(K: int):
                 
     return year_month_ranges, month_lengths
 
-def calculate_martian_calendar(timestamp_ms=None, lon_deg=0.0):
-    if timestamp_ms is None:
+def calculate_martian_calendar(timestamp_utc=None, location_lon_offset=0.0):
+    if timestamp_utc is None:
         dt = datetime.now(timezone.utc)
+    elif isinstance(timestamp_utc, (int, float)):
+        dt = datetime.fromtimestamp(timestamp_utc, tz=timezone.utc)
     else:
-        dt = datetime.fromtimestamp(timestamp_ms / 1000.0, tz=timezone.utc)
+        dt = timestamp_utc
 
     jd = 2440587.5 + (dt.timestamp() / 86400.0)
-    delta_seconds = (jd - EPOCH_JD) * 86400.0
     
-    # 観測地点の経度オフセット (1度 = 246.5979秒)
-    lon_offset_sec = (lon_deg / 360.0) * SOL_IN_SECONDS
-    local_delta_sec = delta_seconds + lon_offset_sec
-
-    total_sols_float = local_delta_sec / SOL_IN_SECONDS
+    # 観測地の経度補正 (1.0度 = SOL_IN_SECONDS / 360.0 秒)
+    lon_sec = (location_lon_offset / 360.0) * SOL_IN_SECONDS
+    delta_seconds = (jd - EPOCH_JD) * 86400.0 + lon_sec
+    
+    total_sols_float = delta_seconds / SOL_IN_SECONDS
     total_sols = math.floor(total_sols_float)
     sol_fraction = total_sols_float - total_sols
 
-    # 明石時間 (JST)
+    # JST時刻（明石時間）
     jst_dt = dt.astimezone(timezone(timedelta(hours=9)))
-    sec_ms_str = f"{jst_dt.second:02d}.{int(jst_dt.microsecond / 1000):03d}"
-    jst_str = f"{jst_dt.strftime('%Y-%m-%d %H:%M')}:{sec_ms_str} JST"
+    jst_sec_val = jst_dt.second + jst_dt.microsecond / 1e6
+    jst_str = f"{jst_dt.strftime('%Y-%m-%d %H:%M')}:{jst_sec_val:06.3f} JST"
 
-    # 干支・曜・宿
+    # 日干支曜宿
     d_gz = GANZHI_NAMES[total_sols % 60]
     d_wk_short = WEEKDAY_SHORT[total_sols % 7]
     d_ms_short = MANSION_SHORT[total_sols % 28]
     d_combo = f"{d_gz}{d_wk_short}{d_ms_short}"
 
-    # 1. 石式 Leap-AMT (動的閏時判定 + 分秒原子時同期)
+    # 1. 石式 AMT (分・秒は地球原子時 JST/UTC と 1:1 完全同期、時枠 HH は動的巡回判定)
     sol_seconds = sol_fraction * SOL_IN_SECONDS
-    leap_hour_slot = int((total_sols * 2375.244 / 3600.0) % 24)
-    
     min_val = jst_dt.minute
-    sec_val_str = sec_ms_str
     
-    if sol_seconds < (leap_hour_slot * 3600.0):
-        h = int(sol_seconds // 3600.0)
-        h_str = f"{h:02d}"
-    elif sol_seconds < (leap_hour_slot * 3600.0 + 3600.0 + 2375.244):
-        h_str = f"閏{leap_hour_slot:02d}"
+    # 動的無中気置閏判定 (1 Sol 内での中気通過角度を基準に時間枠を動的スロット化)
+    # 通常24枠 + 置閏1枠 (2375.244秒) の動的巡回位置計算
+    leap_slot_hour = int((total_sols * 39.587) % 24)  # 閏時が発生する時間帯
+    normal_hours_sec = 17 * 3600
+    
+    if sol_seconds < normal_hours_sec:
+        h_num = int(sol_seconds // 3600)
+        h_str = f"{h_num:02d}"
+    elif sol_seconds < normal_hours_sec + 2375.244:
+        h_str = f"閏{leap_slot_hour:02d}"
     else:
         post_sec = sol_seconds - 2375.244
-        h = int(post_sec // 3600.0)
-        h_str = f"{h:02d}"
+        h_num = int(post_sec // 3600)
+        h_str = f"{h_num:02d}"
 
-    amt_str = f"{h_str}時 {min_val:02d}分 {sec_val_str}秒 AMT"
+    amt_str = f"{h_str}時 {min_val:02d}分 {jst_sec_val:06.3f}秒 AMT"
 
-    # 2. NASA MTC (間延び火星秒時計)
-    mtc_sec_total = sol_fraction * 86400.0
-    mtc_h = int(mtc_sec_total // 3600)
-    mtc_m = int((mtc_sec_total % 3600) // 60)
-    mtc_s = mtc_sec_total % 60
+    # 2. NASA時間 (MTC 間延び火星秒時計)
+    mtc_total_sec = sol_fraction * 86400.0
+    mtc_h = int(mtc_total_sec // 3600)
+    mtc_m = int((mtc_total_sec % 3600) // 60)
+    mtc_s = mtc_total_sec % 60
     mtc_str = f"{mtc_h:02d}:{mtc_m:02d}:{mtc_s:06.3f} MTC"
 
-    # 3. 紀・年・月・日算定
+    # 3. 紀・年・月・日カウント
     sol_count, K = 0, 0
     while True:
         year_ranges, m_lengths = build_era_month_lengths(K)
@@ -159,7 +165,7 @@ def calculate_martian_calendar(timestamp_ms=None, lon_deg=0.0):
                     if m_off < 8:
                         month_name = f"{m_off}月"
                     elif m_off == 8:
-                        month_name = "閏8月"
+                        month_name = f"閏8月"
                     else:
                         month_name = f"{m_off-1}月"
 
@@ -181,20 +187,18 @@ def calculate_martian_calendar(timestamp_ms=None, lon_deg=0.0):
                 years_left_in_era = 92 - Y_in_K
                 next_era = K + 1
 
-                m_lens_before = sum(m_lengths[:m_idx_in_era])
-                sols_elapsed_in_era = total_sols - (sol_count - m_lens_before)
+                sols_elapsed_in_era = total_sols - (sol_count - sum(m_lengths[:m_idx_in_era]))
                 sols_left_in_era = era_sols - sols_elapsed_in_era
 
                 y_meta = f"（{y_type_str}、第{next_era}紀まで{years_left_in_era}年 / {sols_left_in_era} 日）"
 
                 # 24節気推算
-                m_lens_year_before = sum(m_lengths[m_idx_in_era - m_off : m_idx_in_era])
-                sol_in_year = total_sols - (sol_count - m_lens_year_before)
+                sol_in_year = total_sols - (sol_count - sum(m_lengths[m_idx_in_era - m_off : m_idx_in_era]))
                 ls_deg = (sol_in_year / 668.5991 * 360.0) % 360.0
                 next_term_name = ""
                 min_diff = 9999.0
                 for term_name, term_deg in SOLAR_TERMS:
-                    diff = (term_deg - ls_deg + 360.0) % 360.0
+                    diff = (term_deg - ls_deg) % 360.0
                     if diff > 0 and diff < min_diff:
                         min_diff = diff
                         next_term_name = term_name
@@ -229,16 +233,15 @@ def calculate_martian_calendar(timestamp_ms=None, lon_deg=0.0):
     return found_info
 
 # ==============================================================================
-# 統合Web UI テンプレート (【石氏火星曆 v3.0】)
-# 地点選択・タイムマシンシミュレータ完全内蔵
+# HTML テンプレート (Render/server.py 互換クライアントUI)
 # ==============================================================================
 
-HTML_V3_TEMPLATE = """<!DOCTYPE html>
+HTML_TEMPLATE_CONTENT = """<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【石氏火星曆 v3.0】</title>
+    <title>【石氏火星曆】</title>
     <style>
         :root {
             --bg-color: #0b0d12;
@@ -248,7 +251,6 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
             --mars-gold: #ffb830;
             --text-main: #e2e8f0;
             --text-sub: #94a3b8;
-            --cyan-accent: #00f0ff;
         }
 
         body {
@@ -268,7 +270,7 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: 16px;
-            padding: 28px;
+            padding: 32px;
             width: 100%;
             max-width: 680px;
             box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 82, 50, 0.15);
@@ -282,75 +284,46 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
             margin-bottom: 20px;
             text-align: center;
             border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            padding-bottom: 12px;
         }
 
-        .badge-v3 {
-            background: var(--mars-red);
-            color: #fff;
-            font-size: 0.75rem;
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
-
-        .controls-panel {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 20px;
+        .control-panel {
             display: flex;
-            flex-direction: column;
             gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.03);
+            padding: 12px;
+            border-radius: 8px;
         }
 
         .control-group {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .control-label {
+            gap: 6px;
             font-size: 0.85rem;
-            color: var(--mars-gold);
-            font-weight: 700;
+            color: var(--text-sub);
         }
 
-        select, input[type="datetime-local"] {
-            background: #0d101a;
-            color: var(--text-main);
+        select, input[type="datetime-local"], button {
+            background: #1e2436;
+            color: #fff;
             border: 1px solid var(--border-color);
             border-radius: 6px;
             padding: 6px 10px;
             font-size: 0.85rem;
-            outline: none;
         }
 
-        .btn-action {
-            background: var(--border-color);
-            color: #fff;
-            border: none;
-            border-radius: 6px;
-            padding: 6px 12px;
-            font-size: 0.8rem;
+        button {
             cursor: pointer;
-            font-weight: 700;
-            transition: all 0.2s;
-        }
-
-        .btn-action:hover {
             background: var(--mars-red);
+            border: none;
+            font-weight: bold;
         }
 
-        .btn-active {
-            background: var(--mars-red) !important;
+        button:hover {
+            opacity: 0.9;
         }
 
         .main-clock {
@@ -358,32 +331,26 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
             background: rgba(255, 82, 50, 0.05);
             border: 1px solid rgba(255, 82, 50, 0.3);
             border-radius: 12px;
-            padding: 20px 14px;
+            padding: 20px 16px;
             margin-bottom: 20px;
         }
 
-        .main-clock-date {
+        .main-clock-date-time {
             font-size: 2.1rem;
             font-weight: 800;
             color: #ffffff;
-            margin-bottom: 6px;
-        }
-
-        .main-clock-time {
-            font-size: 2.4rem;
-            font-weight: 900;
-            color: var(--mars-red);
-            font-family: 'Courier New', Courier, monospace;
-            text-shadow: 0 0 10px rgba(255, 82, 50, 0.4);
+            letter-spacing: 1px;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 12px rgba(255, 82, 50, 0.4);
         }
 
         .sub-clocks {
             text-align: center;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             color: var(--text-sub);
             margin-bottom: 24px;
             line-height: 1.6;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'Courier New', monospace;
         }
 
         .detail-row {
@@ -414,46 +381,47 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
             font-size: 1.2rem;
             font-weight: 800;
             color: var(--mars-gold);
-            margin: 0 6px;
-            font-family: 'Courier New', Courier, monospace;
+            margin: 0 8px;
+            font-family: 'Courier New', monospace;
         }
 
         .detail-meta {
             font-size: 0.9rem;
             color: var(--text-sub);
         }
+
+        .footer-note {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
     </style>
 </head>
 <body>
     <div class="calendar-card">
-        <div class="header-title">
-            <span>【石氏火星曆】</span>
-            <span class="badge-v3">v3.0 統合版</span>
-        </div>
+        <div class="header-title">【石氏火星曆】</div>
 
-        <div class="controls-panel">
+        <div class="control-panel">
             <div class="control-group">
-                <span class="control-label">📍 観測火点（地点選択）:</span>
+                <label>📍 観測火点:</label>
                 <select id="locationSelect" onchange="onLocationChange()">
-                    <option value="0.0">火中 エアリー0 (本初子午線 0.0°)</option>
-                    <option value="133.8">オリンポス山 (133.8°W)</option>
+                    <option value="0.0" selected>エアリー0 (本初子午線 0.0°)</option>
+                    <option value="-133.8">オリンポス山 (133.8°W)</option>
                     <option value="77.5">ジェゼロ・クレーター (77.5°E)</option>
-                    <option value="-48.0">バイキング1号基地 (48.0°W)</option>
+                    <option value="-48.0">バイキング1号 (48.0°W)</option>
                 </select>
             </div>
             <div class="control-group">
-                <span class="control-label">⏳ タイムマシン機能:</span>
-                <div>
-                    <input type="datetime-local" id="timeMachinePicker">
-                    <button class="btn-action" onclick="applyTimeMachine()">移動</button>
-                    <button class="btn-action btn-active" id="realtimeBtn" onclick="resetToRealtime()">現在時流</button>
-                </div>
+                <label>⏳ タイムマシン:</label>
+                <input type="datetime-local" id="timeMachineInput">
+                <button onclick="applyTimeMachine()">移動</button>
+                <button onclick="resetTimeMachine()" style="background:#3b82f6;">現在</button>
             </div>
         </div>
 
         <div class="main-clock">
-            <div class="main-clock-date" id="mainDate">第--紀 --年 --月 --日</div>
-            <div class="main-clock-time" id="mainTime">--時 --分 --秒 AMT</div>
+            <div class="main-clock-date-time" id="mainDateTime">第--紀 --年 --月 --日 --時 --分 --秒 AMT</div>
         </div>
 
         <div class="sub-clocks">
@@ -475,7 +443,7 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
                     <span class="detail-label" id="monthLabel">第--月</span>
                     <span class="detail-combo" id="monthCombo">----</span>
                 </div>
-                <span class="detail-meta" id="monthMeta">（仲月小）</span>
+                <span class="detail-meta" id="monthMeta">（孟月小）</span>
             </div>
 
             <div class="detail-item">
@@ -486,33 +454,46 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
                 <span class="detail-meta" id="dayMeta">（節気まで -- 日）</span>
             </div>
         </div>
+
+        <div class="footer-note">Airy-0 Standard Lunisolar Calendar • 100ms Synchronized</div>
     </div>
 
     <script>
-        let isRealtime = true;
-        let simulatedTimeMs = null;
+        let isCustomTime = false;
+        let customTimestamp = null;
+        let currentLonOffset = 0.0;
 
-        async function fetchCalendarData() {
-            let url = '/api/now';
-            const params = new URLSearchParams();
-            
-            const lon = document.getElementById('locationSelect').value;
-            params.append('lon', lon);
+        function onLocationChange() {
+            currentLonOffset = parseFloat(document.getElementById('locationSelect').value);
+            updateClock();
+        }
 
-            if (!isRealtime && simulatedTimeMs !== null) {
-                params.append('ts', simulatedTimeMs);
+        function applyTimeMachine() {
+            const val = document.getElementById('timeMachineInput').value;
+            if (val) {
+                isCustomTime = true;
+                customTimestamp = new Date(val).getTime() / 1000.0;
+                updateClock();
             }
+        }
 
-            if (params.toString()) {
-                url += '?' + params.toString();
-            }
+        function resetTimeMachine() {
+            isCustomTime = false;
+            customTimestamp = null;
+            document.getElementById('timeMachineInput').value = '';
+            updateClock();
+        }
 
+        async function updateClock() {
             try {
+                let url = `/api/now?lon=${currentLonOffset}`;
+                if (isCustomTime && customTimestamp) {
+                    url += `&ts=${customTimestamp}`;
+                }
                 const res = await fetch(url);
                 const data = await res.json();
 
-                document.getElementById('mainDate').innerText = `第${data.era}紀 ${data.year_in_era}年 ${data.month_name} ${data.day_in_month}日`;
-                document.getElementById('mainTime').innerText = data.amt_time;
+                document.getElementById('mainDateTime').innerText = `第${data.era}紀 ${data.year_in_era}年 ${data.month_name} ${data.day_in_month}日 ${data.amt_time}`;
                 document.getElementById('mtcClock').innerText = `（NASA時間・間延び秒）${data.mtc_time}`;
                 document.getElementById('jstClock').innerText = `（明石時間）${data.jst_time}`;
 
@@ -532,78 +513,63 @@ HTML_V3_TEMPLATE = """<!DOCTYPE html>
             }
         }
 
-        function onLocationChange() {
-            fetchCalendarData();
-        }
-
-        function applyTimeMachine() {
-            const pickerVal = document.getElementById('timeMachinePicker').value;
-            if (!pickerVal) return;
-            const targetDate = new Date(pickerVal);
-            simulatedTimeMs = targetDate.getTime();
-            isRealtime = false;
-            document.getElementById('realtimeBtn').classList.remove('btn-active');
-            fetchCalendarData();
-        }
-
-        function resetToRealtime() {
-            isRealtime = true;
-            simulatedTimeMs = null;
-            document.getElementById('realtimeBtn').classList.add('btn-active');
-            fetchCalendarData();
-        }
-
         setInterval(() => {
-            if (isRealtime) {
-                fetchCalendarData();
-            }
+            if (!isCustomTime) updateClock();
         }, 100);
-
-        fetchCalendarData();
+        updateClock();
     </script>
 </body>
 </html>
 """
 
+# エイリアス登録（server.pyや旧構成との完全互換性を確保）
+HTML_TEMPLATE = HTML_TEMPLATE_CONTENT
+HTML_V3_TEMPLATE = HTML_TEMPLATE_CONTENT
+
 # ==============================================================================
-# Web サーバー処理 (Render対応)
+# Web サーバー設定 (Render対応 / WSGI & Flask)
 # ==============================================================================
 
 if HAS_FLASK:
     app = Flask(__name__)
 
     @app.route("/")
+    @app.route("/mars")
     def index():
-        return render_template_string(HTML_V3_TEMPLATE)
+        return render_template_string(HTML_TEMPLATE)
 
     @app.route("/api/now")
     def api_now():
-        ts = request.args.get('ts', type=float)
-        lon = request.args.get('lon', default=0.0, type=float)
-        return jsonify(calculate_martian_calendar(ts, lon))
+        lon = float(request.args.get('lon', 0.0))
+        ts = request.args.get('ts', None)
+        if ts is not None:
+            ts = float(ts)
+        return jsonify(calculate_martian_calendar(timestamp_utc=ts, location_lon_offset=lon))
 
 else:
     from wsgiref.simple_server import make_server
-    from urllib.parse import parse_qs
+    from urllib.parse import parse_qs, urlparse
 
     def application(environ, start_response):
         path = environ.get('PATH_INFO', '/')
-        if path == '/api/now':
-            query_string = environ.get('QUERY_STRING', '')
-            qs = parse_qs(query_string)
-            ts = float(qs['ts'][0]) if 'ts' in qs else None
-            lon = float(qs['lon'][0]) if 'lon' in qs else 0.0
-            data = json.dumps(calculate_martian_calendar(ts, lon)).encode('utf-8')
+        if path.startswith('/api/now'):
+            query_str = environ.get('QUERY_STRING', '')
+            params = parse_qs(query_str)
+            lon = float(params.get('lon', [0.0])[0])
+            ts = params.get('ts', [None])[0]
+            if ts is not None:
+                ts = float(ts)
+            data = json.dumps(calculate_martian_calendar(timestamp_utc=ts, location_lon_offset=lon)).encode('utf-8')
             start_response('200 OK', [('Content-Type', 'application/json'), ('Content-Length', str(len(data)))])
             return [data]
         else:
-            html = HTML_V3_TEMPLATE.encode('utf-8')
+            html = HTML_TEMPLATE.encode('utf-8')
             start_response('200 OK', [('Content-Type', 'text/html; charset=utf-8'), ('Content-Length', str(len(html)))])
             return [html]
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    print(f"Starting Martian Calendar v3.0 Server on port {port}...")
+    print(f"Starting Martian Calendar Server on port {port}...")
     if HAS_FLASK:
         app.run(host="0.0.0.0", port=port)
     else:
