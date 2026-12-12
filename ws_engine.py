@@ -1,0 +1,88 @@
+def parse_and_run_whitespace(code, stdin_text=""):
+    """Whitespace実行エンジン（標準入力・UTF-8対応）"""
+    cleaned = [c for c in code if c in (' ', '\t', '\n')]
+    
+    tokens = []
+    for c in cleaned:
+        if c == ' ':
+            tokens.append('S')
+        elif c == '\t':
+            tokens.append('T')
+        elif c == '\n':
+            tokens.append('L')
+            
+    stack = []
+    heap = {}
+    output_bytes = bytearray()
+    input_chars = list(stdin_text)
+    idx = 0
+    length = len(tokens)
+    
+    try:
+        while idx < length:
+            if tokens[idx] == 'S':  # Stack Manipulation
+                idx += 1
+                if idx < length and tokens[idx] == 'S':  # Push
+                    idx += 1
+                    if idx < length:
+                        sign = 1 if tokens[idx] == 'S' else -1
+                        idx += 1
+                        val = 0
+                        while idx < length and tokens[idx] != 'L':
+                            val = (val << 1) | (1 if tokens[idx] == 'T' else 0)
+                            idx += 1
+                        idx += 1
+                        stack.append(sign * val)
+                elif idx < length and tokens[idx] == 'L':
+                    idx += 1
+                    if idx < length and tokens[idx] == 'S':  # Duplicate
+                        idx += 1
+                        if stack:
+                            stack.append(stack[-1])
+                    elif idx < length and tokens[idx] == 'L':  # Discard
+                        idx += 1
+                        if stack:
+                            stack.pop()
+                else:
+                    idx += 1
+
+            elif tokens[idx] == 'T':  # I/O or Heap
+                idx += 1
+                if idx < length and tokens[idx] == 'L':  # I/O
+                    idx += 1
+                    if idx < length and tokens[idx] == 'S':  # Output
+                        idx += 1
+                        if idx < length and tokens[idx] == 'S':  # Output Char
+                            idx += 1
+                            if stack:
+                                char_code = stack.pop()
+                                output_bytes.append(char_code & 0xFF)
+                        elif idx < length and tokens[idx] == 'T':  # Output Num
+                            idx += 1
+                            if stack:
+                                output_bytes.extend(str(stack.pop()).encode('utf-8'))
+                    elif idx < length and tokens[idx] == 'T':  # Input
+                        idx += 1
+                        if idx < length and tokens[idx] == 'S':  # Read Char
+                            idx += 1
+                            if stack:
+                                addr = stack.pop()
+                                char_val = ord(input_chars.pop(0)) if input_chars else 0
+                                heap[addr] = char_val
+                        elif idx < length and tokens[idx] == 'T':  # Read Num
+                            idx += 1
+                            if stack:
+                                addr = stack.pop()
+                                num_str = ""
+                                while input_chars and input_chars[0] in '0123456789-':
+                                    num_str += input_chars.pop(0)
+                                heap[addr] = int(num_str) if num_str else 0
+                else:
+                    idx += 1
+            else:
+                idx += 1
+
+        res = output_bytes.decode('utf-8', errors='replace')
+        return res if res else "（出力結果はありませんでした）"
+    except Exception as e:
+        return f"実行時エラー: {str(e)}"
