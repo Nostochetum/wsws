@@ -3,91 +3,15 @@ import os
 import urllib.parse
 import html as html_lib
 import importlib
-import io
-import contextlib
+import json
 
 from ws_engine import parse_and_run_whitespace
-
-
-def render_mars_page(query_params):
-    """mars.py を読み込んで火星の暦ページHTMLを生成する"""
-    if not os.path.exists("mars.py"):
-        return """<!DOCTYPE html>
-<html lang="ja">
-<head><meta charset="utf-8"><title>火星の暦 - 未配置</title></head>
-<body>
-  <p><a href="/">← トップページへ戻る</a></p>
-  <h1>🔴 火星の暦</h1>
-  <p><code>mars.py</code> がまだ配置されていません。</p>
-</body>
-</html>"""
-
-    try:
-        import mars
-        importlib.reload(mars)
-
-        if hasattr(mars, "render_page") and callable(mars.render_page):
-            out = mars.render_page(query_params)
-            if isinstance(out, str) and "<html" in out.lower():
-                return out
-            body_html = str(out)
-        elif hasattr(mars, "render_html") and callable(mars.render_html):
-            out = mars.render_html(query_params)
-            if isinstance(out, str) and "<html" in out.lower():
-                return out
-            body_html = str(out)
-        else:
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                if hasattr(mars, "main") and callable(mars.main):
-                    try:
-                        mars.main(query_params)
-                    except TypeError:
-                        mars.main()
-                elif hasattr(mars, "run") and callable(mars.run):
-                    try:
-                        mars.run(query_params)
-                    except TypeError:
-                        mars.run()
-            captured = buf.getvalue()
-            body_html = f"<pre style='white-space: pre-wrap; font-family: monospace;'>{html_lib.escape(captured)}</pre>"
-
-        return f"""<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>火星の暦</title>
-  <style>
-    body {{ font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }}
-    nav {{ margin-bottom: 1.5rem; }}
-  </style>
-</head>
-<body>
-  <nav><a href="/">← トップページへ戻る</a></nav>
-  <h1>🔴 火星の暦</h1>
-  {body_html}
-</body>
-</html>"""
-
-    except Exception as e:
-        err_text = html_lib.escape(str(e))
-        return f"""<!DOCTYPE html>
-<html lang="ja">
-<head><meta charset="utf-8"><title>火星の暦 - エラー</title></head>
-<body>
-  <p><a href="/">← トップページへ戻る</a></p>
-  <h1>🔴 火星の暦（実行エラー）</h1>
-  <pre>{err_text}</pre>
-</body>
-</html>"""
 
 
 class WhitespaceHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed_path = urllib.parse.urlparse(self.path)
         path = parsed_path.path
-        query_params = urllib.parse.parse_qs(parsed_path.query)
 
         # 1. トップページ (/)：index.html を読み込んで返す
         if path == "/":
@@ -101,13 +25,39 @@ class WhitespaceHandler(BaseHTTPRequestHandler):
                 self.wfile.write(b"<h1>index.html not found</h1>")
             return
 
-        # 2. 火星の暦 (/mars)
+        # 2. 石氏火星曆 (/mars)
         if path == "/mars":
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.end_headers()
-            html = render_mars_page(query_params)
-            self.wfile.write(html.encode('utf-8'))
+            try:
+                import mars
+                importlib.reload(mars)
+                # 画面左上にトップページへ戻るリンクを差し込んで表示
+                back_nav = '<div style="position:fixed;top:12px;left:16px;z-index:999;"><a href="/" style="color:#ffb830;text-decoration:none;font-size:0.9rem;">← トップページへ戻る</a></div>'
+                page_html = mars.HTML_TEMPLATE.replace("<body>", f"<body>{back_nav}", 1)
+                self.wfile.write(page_html.encode('utf-8'))
+            except Exception as e:
+                err = html_lib.escape(str(e))
+                self.wfile.write(f"<h1>火星の暦 エラー</h1><pre>{err}</pre><p><a href='/'>戻る</a></p>".encode('utf-8'))
+            return
+
+        # 2-b. 石氏火星曆 リアルタイムJSON API (/api/now)
+        if path == "/api/now":
+            try:
+                import mars
+                data = json.dumps(mars.calculate_martian_calendar(), ensure_ascii=False).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as e:
+                err = json.dumps({"error": str(e)}).encode('utf-8')
+                self.send_response(500)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.end_headers()
+                self.wfile.write(err)
             return
 
         # 3. Whitespace テストページ (/ws/test)
@@ -235,6 +185,12 @@ class WhitespaceHandler(BaseHTTPRequestHandler):
     </body>
 </html>"""
         self.wfile.write(html.encode('utf-8'))
+
+    def log_message(self, format, *args):
+        # 100msごとの /api/now アクセスでRenderのログが埋まるのを防ぐ
+        if len(args) > 0 and "/api/now" in str(args[0]):
+            return
+        super().log_message(format, *args)
 
 
 if __name__ == '__main__':
