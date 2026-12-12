@@ -1,259 +1,261 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【石氏火星曆】</title>
-    <style>
-        :root {
-            --bg: #0b0d12;
-            --card-bg: #141824;
-            --border: #2a324b;
-            --mars-red: #ff5232;
-            --mars-gold: #ffb830;
-            --text-main: #e2e8f0;
-            --text-sub: #94a3b8;
-        }
-        body {
-            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
-        }
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 32px;
-            width: 100%;
-            max-width: 640px;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 82, 50, 0.15);
-        }
-        .header {
-            color: var(--mars-gold);
-            font-size: 1.6rem;
-            font-weight: 700;
-            letter-spacing: 4px;
-            margin-bottom: 24px;
-            text-align: center;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 12px;
-        }
-        .main-clock {
-            text-align: center;
-            background: rgba(255, 82, 50, 0.05);
-            border: 1px solid rgba(255, 82, 50, 0.3);
-            border-radius: 12px;
-            padding: 24px 16px;
-            margin-bottom: 20px;
-        }
-        .main-time {
-            font-size: 2.2rem;
-            font-weight: 800;
-            color: #ffffff;
-            font-family: 'Courier New', monospace;
-            text-shadow: 0 0 12px rgba(255, 82, 50, 0.4);
-        }
-        .sub-clocks {
-            text-align: center;
-            font-size: 0.95rem;
-            color: var(--text-sub);
-            margin-bottom: 28px;
-            line-height: 1.6;
-            font-family: 'Courier New', monospace;
-        }
-        .rows {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-        .row-item {
-            background: rgba(255, 255, 255, 0.02);
-            border-left: 4px solid var(--mars-gold);
-            border-radius: 4px 8px 8px 4px;
-            padding: 12px 16px;
-            font-size: 1.1rem;
-        }
-        .combo {
-            color: var(--mars-gold);
-            font-weight: 700;
-            margin: 0 6px;
-            font-family: 'Courier New', monospace;
-        }
-        .meta {
-            color: var(--text-sub);
-            font-size: 0.95rem;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>【石氏火星曆】</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card-bg: #141824;
+      --border: #2a324b;
+      --mars-red: #ff5232;
+      --mars-gold: #ffb830;
+      --text-main: #e2e8f0;
+      --text-sub: #94a3b8;
+    }
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 640px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 82, 50, 0.15);
+    }
+    .header {
+      color: var(--mars-gold);
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      margin-bottom: 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .main-clock {
+      text-align: center;
+      background: rgba(255, 82, 50, 0.05);
+      border: 1px solid rgba(255, 82, 50, 0.3);
+      border-radius: 12px;
+      padding: 24px 16px;
+      margin-bottom: 20px;
+    }
+    .main-time {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #ffffff;
+      font-family: 'Courier New', monospace;
+      text-shadow: 0 0 12px rgba(255, 82, 50, 0.4);
+    }
+    .sub-clocks {
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--text-sub);
+      margin-bottom: 28px;
+      line-height: 1.6;
+      font-family: 'Courier New', monospace;
+    }
+    .rows {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .row-item {
+      background: rgba(255, 255, 255, 0.02);
+      border-left: 4px solid var(--mars-gold);
+      border-radius: 4px 8px 8px 4px;
+      padding: 12px 16px;
+      font-size: 1.1rem;
+    }
+    .combo {
+      color: var(--mars-gold);
+      font-weight: 700;
+      margin: 0 6px;
+      font-family: 'Courier New', monospace;
+    }
+    .meta {
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+  </style>
 </head>
 <body>
-    <div class="card">
-        <div class="header">【石氏火星曆】</div>
-        <div class="main-clock">
-            <div class="main-time" id="mainClock">--</div>
-        </div>
-        <div class="sub-clocks">
-            <div id="mtcClock">（NASA時間・間延び秒）-- MTC</div>
-            <div id="jstClock">（明石時間）-- JST</div>
-        </div>
-        <div class="rows">
-            <div class="row-item">
-                <span id="yLabel">第--年</span>
-                <span class="combo" id="yCombo">----</span>
-                <span class="meta" id="yMeta">（平年）</span>
-            </div>
-            <div class="row-item">
-                <span id="mLabel">第--月</span>
-                <span class="combo" id="mCombo">----</span>
-                <span class="meta" id="mMeta">（仲月小）</span>
-            </div>
-            <div class="row-item">
-                <span id="dLabel">第--日</span>
-                <span class="combo" id="dCombo">----</span>
-                <span class="meta" id="dMeta">（節気まで -- 日）</span>
-            </div>
-        </div>
+  <div class="card">
+    <div class="header">【石氏火星曆】</div>
+    <div class="main-clock">
+      <div class="main-time" id="mainClock">--</div>
     </div>
+    <div class="sub-clocks">
+      <div id="mtcClock">（NASA時間・間延び秒）-- MTC</div>
+      <div id="jstClock">（明石時間）-- JST</div>
+    </div>
+    <div class="rows">
+      <div class="row-item">
+        <span id="yLabel">第--年</span>
+        <span class="combo" id="yCombo">----</span>
+        <span class="meta" id="yMeta">（平年）</span>
+      </div>
+      <div class="row-item">
+        <span id="mLabel">第--月</span>
+        <span class="combo" id="mCombo">----</span>
+        <span class="meta" id="mMeta">（仲月小）</span>
+      </div>
+      <div class="row-item">
+        <span id="dLabel">第--日</span>
+        <span class="combo" id="dCombo">----</span>
+        <span class="meta" id="dMeta">（節気まで -- 日）</span>
+      </div>
+    </div>
+  </div>
 
-    <script>
-        const EPOCH_JD = 1632800.143891;
-        const SOL_SEC = 88775.244;
-        const GANZHI = ["甲子","乙丑","丙寅","丁卯","戊辰","己巳","庚午","辛未","壬申","癸酉","甲戌","乙亥","丙子","丁丑","戊寅","己卯","庚辰","辛巳","壬午","癸未","甲申","乙酉","丙戌","丁亥","戊子","己丑","庚寅","辛卯","壬辰","癸巳","甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑","壬寅","癸卯","甲辰","乙巳","丙午","丁未","戊申","己酉","庚戌","辛亥","壬子","癸丑","甲寅","乙卯","丙辰","丁巳","戊午","己未","庚申","辛酉","壬戌","癸亥"];
-        const WEEKDAY = ["日","月","火","水","木","金","土"];
-        const MANSION = ["虚宿","危宿","室宿","壁宿","奎宿","婁宿","胃宿","昴宿","畢宿","觜宿","参宿","井宿","鬼宿","柳宿","星宿","張宿","翼宿","軫宿","角宿","亢宿","氐宿","房宿","心宿","尾宿","箕宿","斗宿","牛宿","女宿"];
-        const TERMS = [["春分",0],["清明",15],["穀雨",30],["立夏",45],["小満",60],["芒種",75],["夏至",90],["小暑",105],["大暑",120],["立秋",135],["処暑",150],["白露",165],["秋分",180],["寒露",195],["霜降",210],["立冬",225],["小雪",240],["大雪",255],["冬至",270],["小寒",285],["大寒",300],["立春",315],["雨水",330],["啓蟄",345]];
+  <script>
+    const EPOCH_JD = 1632800.143891;
+    const SOL_SEC = 88775.244;
+    const GANZHI = ["甲子","乙丑","丙寅","丁卯","戊辰","己巳","庚午","辛未","壬申","癸酉","甲戌","乙亥","丙子","丁丑","戊寅","己卯","庚辰","辛巳","壬午","癸未","甲申","乙酉","丙戌","丁亥","戊子","己丑","庚寅","辛卯","壬辰","癸巳","甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑","壬寅","癸卯","甲辰","乙巳","丙午","丁未","戊申","己酉","庚戌","辛亥","壬子","癸丑","甲寅","乙卯","丙辰","丁巳","戊午","己未","庚申","辛酉","壬戌","癸亥"];
+    const WEEKDAY = ["日","月","火","水","木","金","土"];
+    const MANSION = ["虚宿","危宿","室宿","壁宿","奎宿","婁宿","胃宿","昴宿","畢宿","觜宿","参宿","井宿","鬼宿","柳宿","星宿","張宿","翼宿","軫宿","角宿","亢宿","氐宿","房宿","心宿","尾宿","箕宿","斗宿","牛宿","女宿"];
+    const TERMS = [["春分",0],["清明",15],["穀雨",30],["立夏",45],["小満",60],["芒種",75],["夏至",90],["小暑",105],["大暑",120],["立秋",135],["処暑",150],["白露",165],["秋分",180],["寒露",195],["霜降",210],["立冬",225],["小雪",240],["大雪",255],["冬至",270],["小寒",285],["大寒",300],["立春",315],["雨水",330],["啓蟄",345]];
+    const LEAP_YEARS_IN_31 = [3, 7, 11, 15, 19, 23, 27, 30];
 
-        function isLeapY(Y) { return.includes(Y % 31); }
+    function isLeapY(Y) {
+      return LEAP_YEARS_IN_31.includes(Y % 31);
+    }
 
-        function getEraLengths(K) {
-            let mLens = [], ranges = [], curM = K * 2163;
-            for(let Y=0; Y<93; Y++) {
-                let mCount = isLeapY(Y) ? 24 : 23;
-                ranges.push([curM, mCount, Y]);
-                for(let m=0; m<mCount; m++) {
-                    let len = (curM % 303 === 302) ? 28 : (.includes(curM % 4) ? 29 : 28);
-                    mLens.push(len);
-                    curM++;
-                }
-            }
-            if (.includes(K % 5)) {
-                let [mStart, mCount] = ranges;
-                for(let i=mCount-1; i>=0; i--) {
-                    let idx = (mStart - K*2163) + i;
-                    if (mLens[idx] === 29) { mLens[idx] = 28; break; }
-                }
-            }
-            return [ranges, mLens];
+    function getEraLengths(K) {
+      let mLens = [], ranges = [], curM = K * 2163;
+      for (let Y = 0; Y < 93; Y++) {
+        let mCount = isLeapY(Y) ? 24 : 23;
+        ranges.push([curM, mCount, Y]);
+        for (let m = 0; m < mCount; m++) {
+          let len = (curM % 303 === 302) ? 28 : ([0, 1, 2].includes(curM % 4) ? 29 : 28);
+          mLens.push(len);
+          curM++;
         }
-
-        function update() {
-            const now = new Date();
-            const jd = 2440587.5 + (now.getTime() / 86400000.0);
-            const deltaSec = (jd - EPOCH_JD) * 86400.0;
-            const totalSolsFloat = deltaSec / SOL_SEC;
-            const totalSols = Math.floor(totalSolsFloat);
-            const solFrac = totalSolsFloat - totalSols;
-
-            // JST時間
-            const jstMs = now.getTime() + (9 * 3600 * 1000);
-            const jstDate = new Date(jstMs);
-            const pad = (n, len=2) => String(n).padStart(len, '0');
-            const jstSecStr = `${pad(jstDate.getUTCSeconds())}.${pad(jstDate.getUTCMilliseconds(), 3)}`;
-            const jstStr = `${jstDate.getUTCFullYear()}-${pad(jstDate.getUTCMonth()+1)}-${pad(jstDate.getUTCDate())} ${pad(jstDate.getUTCHours())}:${pad(jstDate.getUTCMinutes())}:${jstSecStr} JST`;
-
-            // 石式 AMT（分・秒完全同期）
-            const solSec = solFrac * SOL_SEC;
-            let amtH = 0;
-            if (solSec < 17 * 3600) amtH = Math.floor(solSec / 3600);
-            else if (solSec < 17 * 3600 + 2375.244) amtH = "17L";
-            else amtH = Math.floor((solSec - 2375.244) / 3600);
-            const amtHStr = typeof amtH === "number" ? pad(amtH) : amtH;
-            const amtStr = `${amtHStr}時 ${pad(jstDate.getUTCMinutes())}分 ${jstSecStr}秒 AMT`;
-
-            // NASA MTC（間延び秒）
-            const mtcSec = solFrac * 86400.0;
-            const mtcH = pad(Math.floor(mtcSec / 3600));
-            const mtcM = pad(Math.floor((mtcSec % 3600) / 60));
-            const mtcS = `${pad(Math.floor(mtcSec % 60))}.${pad(Math.floor((mtcSec % 1)*1000), 3)}`;
-            const mtcStr = `${mtcH}:${mtcM}:${mtcS} MTC`;
-
-            // 日干支曜宿
-            const dGz = GANZHI[totalSols % 60], dWk = WEEKDAY[totalSols % 7], dMs = MANSION[totalSols % 28];
-
-            // 紀年月カウント
-            let solCnt = 0, K = 0;
-            while(true) {
-                let [ranges, mLens] = getEraLengths(K);
-                let eraSols = mLens.reduce((a,b)=>a+b, 0);
-                if (solCnt + eraSols > totalSols) break;
-                solCnt += eraSols;
-                K++;
-            }
-            let [ranges, mLens] = getEraLengths(K);
-            let eraSols = mLens.reduce((a,b)=>a+b, 0);
-            let mIdx = 0;
-
-            for (let [mStart, mCount, Y] of ranges) {
-                for (let mOff=0; mOff<mCount; mOff++) {
-                    let l = mLens[mIdx];
-                    if (solCnt + l > totalSols) {
-                        let dayInM = totalSols - solCnt;
-                        let globalM = mStart + mOff;
-                        let totalY = K * 93 + Y;
-                        let isLeap = isLeapY(Y);
-                        let mName = !isLeap ? `${mOff}月` : (mOff < 8 ? `${mOff}月` : (mOff === 8 ? "閏8月" : `${mOff-1}月`));
-                        let mType = ["孟月","仲月","季月"][globalM % 3];
-                        let lType = l === 29 ? "大" : "小";
-
-                        let mGz = GANZHI[globalM % 60], mWk = WEEKDAY[globalM % 7], mMs = MANSION[globalM % 28];
-                        let yGz = GANZHI[totalY % 60], yWk = WEEKDAY[totalY % 7], yMs = MANSION[totalY % 28];
-
-                        let nextEra = K + 1;
-                        let yrsLeft = 92 - Y;
-                        let solsElapsedInEra = totalSols - (solCnt - mLens.slice(0, mIdx).reduce((a,b)=>a+b,0));
-                        let solsLeftInEra = eraSols - solsElapsedInEra;
-
-                        let solInYr = totalSols - (solCnt - mLens.slice(mIdx - mOff, mIdx).reduce((a,b)=>a+b,0));
-                        let lsDeg = (solInYr / 668.5991 * 360.0) % 360.0;
-                        let nextTerm = "", minDiff = 999;
-                        for (let [tName, tDeg] of TERMS) {
-                            let diff = (tDeg - lsDeg + 360) % 360;
-                            if (diff > 0 && diff < minDiff) { minDiff = diff; nextTerm = tName; }
-                        }
-                        let solsToTerm = minDiff * (668.5991 / 360.0);
-
-                        document.getElementById('mainClock').innerText = `第${K}紀 ${Y}年 ${mName} ${dayInM}日 ${amtStr}`;
-                        document.getElementById('mtcClock').innerText = `（NASA時間・間延び秒）${mtcStr}`;
-                        document.getElementById('jstClock').innerText = `（明石時間）${jstStr}`;
-
-                        document.getElementById('yLabel').innerText = `第${totalY}年`;
-                        document.getElementById('yCombo').innerText = `${yGz}${yWk}${yMs}`;
-                        document.getElementById('yMeta').innerText = `（${isLeap?"閏年":"平年"}、第${nextEra}紀まで${yrsLeft}年 / ${solsLeftInEra} 日）`;
-
-                        document.getElementById('mLabel').innerText = `第${globalM}月`;
-                        document.getElementById('mCombo').innerText = `${mGz}${mWk}${mMs}`;
-                        document.getElementById('mMeta').innerText = `（${mType}${lType}）`;
-
-                        document.getElementById('dLabel').innerText = `第${totalSols}日`;
-                        document.getElementById('dCombo').innerText = `${dGz}${dWk}${dMs}`;
-                        document.getElementById('dMeta').innerText = `（${nextTerm}まで ${solsToTerm.toFixed(1)} 日）`;
-
-                        return;
-                    }
-                    solCnt += l;
-                    mIdx++;
-                }
-            }
+      }
+      if ([0, 1, 3].includes(K % 5)) {
+        let [mStart, mCount] = ranges[92];
+        for (let i = mCount - 1; i >= 0; i--) {
+          let idx = (mStart - K * 2163) + i;
+          if (mLens[idx] === 29) {
+            mLens[idx] = 28;
+            break;
+          }
         }
+      }
+      return [ranges, mLens];
+    }
 
-        setInterval(update, 100);
-        update();
-    </script>
+    function update() {
+      const now = new Date();
+      const jd = 2440587.5 + (now.getTime() / 86400000.0);
+      const deltaSec = (jd - EPOCH_JD) * 86400.0;
+      const totalSolsFloat = deltaSec / SOL_SEC;
+      const totalSols = Math.floor(totalSolsFloat);
+      const solFrac = totalSolsFloat - totalSols;
+
+      // JST時間
+      const jstMs = now.getTime() + (9 * 3600 * 1000);
+      const jstDate = new Date(jstMs);
+      const pad = (n, len = 2) => String(n).padStart(len, '0');
+      const jstSecStr = `${pad(jstDate.getUTCSeconds())}.${pad(jstDate.getUTCMilliseconds(), 3)}`;
+      const jstStr = `${jstDate.getUTCFullYear()}-${pad(jstDate.getUTCMonth() + 1)}-${pad(jstDate.getUTCDate())} ${pad(jstDate.getUTCHours())}:${pad(jstDate.getUTCMinutes())}:${jstSecStr} JST`;
+
+      // 石式 AMT（分・秒完全同期）
+      const solSec = solFrac * SOL_SEC;
+      let amtH = 0;
+      if (solSec < 17 * 3600) amtH = Math.floor(solSec / 3600);
+      else if (solSec < 17 * 3600 + 2375.244) amtH = "17L";
+      else amtH = Math.floor((solSec - 2375.244) / 3600);
+      const amtHStr = typeof amtH === "number" ? pad(amtH) : amtH;
+      const amtStr = `${amtHStr}時 ${pad(jstDate.getUTCMinutes())}分 ${jstSecStr}秒 AMT`;
+
+      // NASA MTC（間延び秒）
+      const mtcSec = solFrac * 86400.0;
+      const mtcH = pad(Math.floor(mtcSec / 3600));
+      const mtcM = pad(Math.floor((mtcSec % 3600) / 60));
+      const mtcS = `${pad(Math.floor(mtcSec % 60))}.${pad(Math.floor((mtcSec % 1) * 1000), 3)}`;
+      const mtcStr = `${mtcH}:${mtcM}:${mtcS} MTC`;
+
+      // 日干支曜宿
+      const dGz = GANZHI[totalSols % 60], dWk = WEEKDAY[totalSols % 7], dMs = MANSION[totalSols % 28];
+
+      // 紀年月カウント
+      let solCnt = 0, K = 0;
+      while (true) {
+        let [ranges, mLens] = getEraLengths(K);
+        let eraSols = mLens.reduce((a, b) => a + b, 0);
+        if (solCnt + eraSols > totalSols) break;
+        solCnt += eraSols;
+        K++;
+      }
+
+      let [ranges, mLens] = getEraLengths(K);
+      let eraSols = mLens.reduce((a, b) => a + b, 0);
+      let mIdx = 0;
+      for (let [mStart, mCount, Y] of ranges) {
+        for (let mOff = 0; mOff < mCount; mOff++) {
+          let l = mLens[mIdx];
+          if (solCnt + l > totalSols) {
+            let dayInM = totalSols - solCnt;
+            let globalM = mStart + mOff;
+            let totalY = K * 93 + Y;
+            let isLeap = isLeapY(Y);
+            let mName = !isLeap ? `${mOff}月` : (mOff < 8 ? `${mOff}月` : (mOff === 8 ? "閏8月" : `${mOff - 1}月`));
+            let mType = ["孟月", "仲月", "季月"][globalM % 3];
+            let lType = l === 29 ? "大" : "小";
+            let mGz = GANZHI[globalM % 60], mWk = WEEKDAY[globalM % 7], mMs = MANSION[globalM % 28];
+            let yGz = GANZHI[totalY % 60], yWk = WEEKDAY[totalY % 7], yMs = MANSION[totalY % 28];
+            let nextEra = K + 1;
+            let yrsLeft = 92 - Y;
+            let solsElapsedInEra = totalSols - (solCnt - mLens.slice(0, mIdx).reduce((a, b) => a + b, 0));
+            let solsLeftInEra = eraSols - solsElapsedInEra;
+            let solInYr = totalSols - (solCnt - mLens.slice(mIdx - mOff, mIdx).reduce((a, b) => a + b, 0));
+            let lsDeg = (solInYr / 668.5991 * 360.0) % 360.0;
+            let nextTerm = "", minDiff = 999;
+            for (let [tName, tDeg] of TERMS) {
+              let diff = (tDeg - lsDeg + 360) % 360;
+              if (diff > 0 && diff < minDiff) {
+                minDiff = diff;
+                nextTerm = tName;
+              }
+            }
+            let solsToTerm = minDiff * (668.5991 / 360.0);
+
+            document.getElementById('mainClock').innerText = `第${K}紀 ${Y}年 ${mName} ${dayInM}日 ${amtStr}`;
+            document.getElementById('mtcClock').innerText = `（NASA時間・間延び秒）${mtcStr}`;
+            document.getElementById('jstClock').innerText = `（明石時間）${jstStr}`;
+            document.getElementById('yLabel').innerText = `第${totalY}年`;
+            document.getElementById('yCombo').innerText = `${yGz}${yWk}${yMs}`;
+            document.getElementById('yMeta').innerText = `（${isLeap ? "閏年" : "平年"}、第${nextEra}紀まで${yrsLeft}年 / ${solsLeftInEra} 日）`;
+            document.getElementById('mLabel').innerText = `第${globalM}月`;
+            document.getElementById('mCombo').innerText = `${mGz}${mWk}${mMs}`;
+            document.getElementById('mMeta').innerText = `（${mType}${lType}）`;
+            document.getElementById('dLabel').innerText = `第${totalSols}日`;
+            document.getElementById('dCombo').innerText = `${dGz}${dWk}${dMs}`;
+            document.getElementById('dMeta').innerText = `（${nextTerm}まで ${solsToTerm.toFixed(1)} 日）`;
+            return;
+          }
+          solCnt += l;
+          mIdx++;
+        }
+      }
+    }
+
+    setInterval(update, 100);
+    update();
+  </script>
 </body>
 </html>
