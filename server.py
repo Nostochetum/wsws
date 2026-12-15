@@ -161,6 +161,17 @@ class WhitespaceHandler(BaseHTTPRequestHandler):
             self.wfile.write(html.encode('utf-8'))
             return
 
+        # 5. リポジトリ直下に置かれた任意の .html ファイルを自動配信
+        if path.endswith(".html"):
+            filename = os.path.basename(urllib.parse.unquote(path))
+            if filename.replace("_", "").replace("-", "").replace(".", "").isalnum() and os.path.isfile(filename):
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.end_headers()
+                with open(filename, "r", encoding="utf-8") as f:
+                    self.wfile.write(f.read().encode('utf-8'))
+                return
+
         # 404
         self.send_response(404)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
