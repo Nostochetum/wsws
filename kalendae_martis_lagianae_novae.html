@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>石氏火星曆（エアリー0標準・重日食紀元暦）天文時計・暦法シミュレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            serif: ['"Shippori Mincho"', 'serif'],
+          },
+          colors: {
+            mars: {
+              950: '#07090f',
+              900: '#0d111a',
+              850: '#131926',
+              800: '#1a2234',
+              accent: '#ea580c',
+              rust: '#c2410c',
+              wisteria: '#a78bfa',
+              wisteriaDark: '#6d28d9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #06080e;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(234, 88, 12, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(139, 92, 246, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.06) 0%, transparent 50%);
+      color: #e2e8f0;
+      font-feature-settings: "tnum";
+    }
+    .glass-panel {
+      background: rgba(15, 20, 32, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.65);
+    }
+    .glass-sub {
+      background: rgba(10, 14, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    @keyframes pulseLeap {
+      0%, 100% { opacity: 1; box-shadow: 0 0 14px rgba(245, 158, 11, 0.65); }
+      50% { opacity: 0.45; box-shadow: 0 0 4px rgba(245, 158, 11, 0.2); }
+    }
+    .animate-leap {
+      animation: pulseLeap 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0e17; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-orange-500/30 selection:text-orange-200 pb-12">
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
+    <div class="glass-panel px-4 py-2.5 rounded-xl border-orange-500/40 text-sm text-orange-200 flex items-center gap-2 shadow-xl">
+      <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+      <span id="toastMsg">通知</span>
+    </div>
+  </div>
+
+  <!-- 1. HEADER -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-red-700 flex items-center justify-center shadow-lg shadow-orange-950/50 border border-orange-400/30 shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="8" />
+            <ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-24 12 12)" />
+            <circle cx="18" cy="8" r="1.3" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-wide text-slate-100 font-serif">
+              石氏火星曆 <span class="text-xs sm:text-sm font-sans font-normal text-orange-400/90">エアリー0標準・重日食紀元暦</span>
+            </h1>
+            <span id="headerLeapBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50 animate-leap">
+              ⚡ 閏00時 (無気時)
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">完全0始まり永年太陰太陽暦 ・ 1.5倍重朔月(44/43 Sol) ・ 三十節気定気置閏則 ・ 定気法 Leap-AMT</p>
+        </div>
+      </div>
+
+      <!-- Time Machine Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="btnResetNow" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">
+          ↺ 現在時刻
+        </button>
+        <button id="btnTogglePlay" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-600/20 hover:bg-orange-600/30 text-orange-300 border border-orange-500/40 transition active:scale-95 min-w-[74px]">
+          ⏸ 停止
+        </button>
+        <div class="inline-flex rounded-lg bg-slate-900/90 p-0.5 border border-slate-800">
+          <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-orange-600 text-white transition">×1</button>
+          <button data-speed="10" class="speed-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 transition">×10</button>
+          <button data-speed="100" class="speed-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 transition">×100</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+    <!-- 2. HERO SECTION: MAIN CLOCK -->
+    <section class="glass-panel rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+      <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-orange-500/5 blur-3xl pointer-events-none"></div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30">
+              定気法 Leap-AMT
+            </span>
+            <span id="siteBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              観測火点: エアリー0 (0.0°)
+            </span>
+            <span id="simModeBadge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40">
+              タイムマシン稼働中
+            </span>
+          </div>
+
+          <!-- Primary Martian Calendar & Clock Readout -->
+          <div id="mainClockDisplay" class="text-2xl sm:text-4xl xl:text-[2.6rem] font-bold tracking-tight text-white font-mono leading-tight break-words">
+            第0紀 0年 0月 0日 00時 00分 00.000秒 <span class="text-orange-400 text-xl sm:text-2xl">AMT</span>
+          </div>
+
+          <!-- Secondary Clocks (MTC & JST) -->
+          <div class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs sm:text-sm font-mono text-slate-400">
+            <div id="mtcClockDisplay" class="text-sky-300/90">
+              （NASA時間・間延び秒 00:00:00.000 MTC）
+            </div>
+            <div id="jstClockDisplay" class="text-slate-300">
+              （日本標準時 2026-01-01 00:00:00.000 JST）
+            </div>
+          </div>
+        </div>
+
+        <!-- Solar Term & Hour Crossing Mini Card -->
+        <div class="glass-sub rounded-xl p-3.5 sm:min-w-[290px] space-y-2 shrink-0">
+          <div class="flex items-center justify-between text-xs gap-3">
+            <span class="text-slate-400">火星三十節気 / 黄経</span>
+            <span id="heroSolarTerm" class="font-bold text-emerald-300 font-mono">春分[中0] (Ls 0.00°)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs gap-3">
+            <span class="text-slate-400">次三十節気まで</span>
+            <span id="heroNextTerm" class="font-mono text-slate-200">雷明 まで 0.00 Sol</span>
+          </div>
+          <div class="flex items-center justify-between text-xs gap-3">
+            <span class="text-slate-400">地球二十四節気(参考)</span>
+            <span id="heroEarthTerm" class="font-mono text-slate-400">春分 (0/24)</span>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-800 gap-3">
+            <span class="text-slate-400">原子時枠・中気交点</span>
+            <span id="heroCrossingInfo" class="font-mono text-amber-300">正午(12時) 通過</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Tier Hierarchy Details (Year, Month, Day, Hour) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-4">
+        <!-- Tier 1: Year -->
+        <div class="glass-sub rounded-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>【年階層】通算火星年</span>
+            <span id="tierYearIdx" class="font-mono text-slate-300">#0</span>
+          </div>
+          <div id="tierYearStem" class="text-lg font-bold text-orange-300 tracking-wider font-serif">甲子日虚</div>
+          <div id="tierYearNote" class="text-[11px] text-slate-400 mt-1 font-mono">第0紀 0年目 ・ 平年(15ヶ月)</div>
+        </div>
+
+        <!-- Tier 2: Month -->
+        <div class="glass-sub rounded-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>【月階層】通算火星月</span>
+            <span id="tierMonthIdx" class="font-mono text-slate-300">#0</span>
+          </div>
+          <div id="tierMonthStem" class="text-lg font-bold text-amber-300 tracking-wider font-serif">甲子日虚</div>
+          <div id="tierMonthNote" class="text-[11px] text-slate-400 mt-1 font-mono">小の月 (43 Sol) ・ 202周期 #0</div>
+        </div>
+
+        <!-- Tier 3: Day (Sol) -->
+        <div class="glass-sub rounded-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>【日階層】通算Sol</span>
+            <span id="tierSolIdx" class="font-mono text-slate-300">#0</span>
+          </div>
+          <div id="tierSolStem" class="text-lg font-bold text-sky-300 tracking-wider font-serif">甲子日虚</div>
+          <div id="tierSolNote" class="text-[11px] text-slate-400 mt-1 font-mono">月内 0日目 / 43日</div>
+        </div>
+
+        <!-- Tier 4: Hour (Atomic Frame) -->
+        <div class="glass-sub rounded-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>【時階層】通算原子時枠</span>
+            <span id="tierHourIdx" class="font-mono text-slate-300">#0</span>
+          </div>
+          <div id="tierHourStem" class="text-lg font-bold text-violet-300 tracking-wider font-serif">甲子日虚</div>
+          <div id="tierHourNote" class="text-[11px] text-slate-400 mt-1 font-mono">有気時 ・ 視太陽時角通過</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TWO-MOON SYZYGY VISUALIZER & ORBITAL TELEMETRY -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Canvas Visualizer & Warp Buttons -->
+      <div class="lg:col-span-7 glass-panel rounded-2xl p-5 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+              二衛星朔望ビジュアル ＆ 重朔・重満ワープ
+            </h2>
+            <p class="text-xs text-slate-400">135フォボス朔望月 ＝ 34ダイモス朔望月 ＝ 1火星月 (43.123 Sol) 毎月0日重朔同期</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1 text-yellow-300"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span>フォボス(Ф)</span>
+            <span class="flex items-center gap-1 text-cyan-300"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>ダイモス(Д)</span>
+          </div>
+        </div>
+
+        <!-- Responsive Canvas Container -->
+        <div id="canvasWrapper" class="relative w-full h-64 sm:h-72 rounded-xl bg-[#05070c] border border-slate-800/90 overflow-hidden mb-4">
+          <canvas id="syzygyCanvas" class="block w-full h-full"></canvas>
+          <div class="absolute top-2.5 left-3 text-[11px] font-mono text-slate-400 pointer-events-none">
+            ← 太陽光方向 (Solar Direction)
+          </div>
+          <div id="canvasOverlayReadout" class="absolute bottom-2.5 left-3 right-3 flex flex-wrap justify-between gap-2 text-[11px] font-mono text-slate-300 pointer-events-none bg-slate-950/70 px-2.5 py-1 rounded-lg border border-slate-800/70">
+            <span id="phobosReadout">Ф 月齢: 0.000 Sol (輝面 0.0%)</span>
+            <span id="deimosReadout">Д 月齢: 0.000 Sol (輝面 0.0%)</span>
+          </div>
+        </div>
+
+        <!-- Syzygy Warp Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="prevPhobosNewBtn" data-warp="phobos-new-prev" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-200 border border-yellow-500/30 transition active:scale-95 truncate">
+                ◀ 前Ф朔 -0.00
+              </button>
+              <button id="nextPhobosNewBtn" data-warp="phobos-new-next" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-200 border border-yellow-500/30 transition active:scale-95 truncate">
+                次Ф朔 +0.00 ▶
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="prevPhobosFullBtn" data-warp="phobos-full-prev" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-slate-800/90 hover:bg-slate-700 text-yellow-100 border border-slate-700 transition active:scale-95 truncate">
+                ◀ 前満Ф -0.00
+              </button>
+              <button id="nextPhobosFullBtn" data-warp="phobos-full-next" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-slate-800/90 hover:bg-slate-700 text-yellow-100 border border-slate-700 transition active:scale-95 truncate">
+                次満Ф +0.00 ▶
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="prevDoubleNewBtn" data-warp="double-new-prev" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono font-semibold bg-violet-600/25 hover:bg-violet-600/40 text-violet-200 border border-violet-400/50 shadow-sm shadow-violet-950 transition active:scale-95 truncate">
+                ◀ 前重朔 -0.0
+              </button>
+              <button id="nextDoubleNewBtn" data-warp="double-new-next" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono font-semibold bg-violet-600/25 hover:bg-violet-600/40 text-violet-200 border border-violet-400/50 shadow-sm shadow-violet-950 transition active:scale-95 truncate">
+                次重朔 +0.0 ▶
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="prevDeimosNewBtn" data-warp="deimos-new-prev" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 border border-cyan-500/30 transition active:scale-95 truncate">
+                ◀ 前Д朔 -0.00
+              </button>
+              <button id="nextDeimosNewBtn" data-warp="deimos-new-next" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 border border-cyan-500/30 transition active:scale-95 truncate">
+                次Д朔 +0.00 ▶
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="prevDeimosFullBtn" data-warp="deimos-full-prev" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-slate-800/90 hover:bg-slate-700 text-cyan-100 border border-slate-700 transition active:scale-95 truncate">
+                ◀ 前満Д -0.00
+              </button>
+              <button id="nextDeimosFullBtn" data-warp="deimos-full-next" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono bg-slate-800/90 hover:bg-slate-700 text-cyan-100 border border-slate-700 transition active:scale-95 truncate">
+                次満Д +0.00 ▶
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="prevDoubleFullBtn" data-warp="double-full-prev" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono font-semibold bg-violet-600/25 hover:bg-violet-600/40 text-violet-200 border border-violet-400/50 shadow-sm shadow-violet-950 transition active:scale-95 truncate">
+                ◀ 前重満 -0.0
+              </button>
+              <button id="nextDoubleFullBtn" data-warp="double-full-next" class="warp-btn px-2 py-2 rounded-lg text-[11px] font-mono font-semibold bg-violet-600/25 hover:bg-violet-600/40 text-violet-200 border border-violet-400/50 shadow-sm shadow-violet-950 transition active:scale-95 truncate">
+                次重満 +0.0 ▶
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Orbital Telemetry & Ephemeris -->
+      <div class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-100 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            NASA Mars24 準拠 軌道・視太陽時テレメトリ
+          </h2>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs font-mono">
+            <div class="glass-sub p-3 rounded-xl">
+              <div class="text-slate-400 text-[11px]">太陽黄経 (Ls) / 三十節気</div>
+              <div id="telLs" class="text-base font-bold text-emerald-300 mt-0.5">0.0000°</div>
+              <div id="telTerm" class="text-[11px] text-slate-400 mt-0.5">春分 [中気0]</div>
+            </div>
+
+            <div class="glass-sub p-3 rounded-xl">
+              <div class="text-slate-400 text-[11px]">次三十節気到来予測</div>
+              <div id="telNextTermName" class="text-base font-bold text-slate-100 mt-0.5">雷明 (12°)</div>
+              <div id="telNextTermRem" class="text-[11px] text-emerald-300/90 mt-0.5">あと 0.000 Sol</div>
+            </div>
+
+            <div class="glass-sub p-3 rounded-xl">
+              <div class="text-slate-400 text-[11px]">均時差 (EOT)</div>
+              <div id="telEot" class="text-base font-bold text-amber-300 mt-0.5">+0.00m</div>
+              <div id="telEotDeg" class="text-[11px] text-slate-400 mt-0.5">0.000°</div>
+            </div>
+
+            <div class="glass-sub p-3 rounded-xl">
+              <div class="text-slate-400 text-[11px]">ローカル視太陽時 (LAST)</div>
+              <div id="telLast" class="text-base font-bold text-sky-300 mt-0.5">00:00:00</div>
+              <div id="telMtc" class="text-[11px] text-slate-400 mt-0.5">MTC 00:00:00</div>
+            </div>
+
+            <div class="glass-sub p-3 rounded-xl">
+              <div class="text-slate-400 text-[11px]">動的遠日点 / 近日点黄経</div>
+              <div id="telApsides" class="text-sm font-bold text-slate-200 mt-0.5">遠71.0° / 近251.0°</div>
+              <div id="telJd" class="text-[11px] text-slate-400 mt-0.5">JD 2451545.0</div>
+            </div>
+
+            <div class="glass-sub p-3 rounded-xl">
+              <div class="text-slate-400 text-[11px]">連続視太陽時 / 瞬間角速度</div>
+              <div id="telContSolar" class="text-sm font-bold text-slate-200 mt-0.5">0.000 h</div>
+              <div id="telOmega" class="text-[11px] text-slate-400 mt-0.5">0.5384 °/Sol</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Syzygy Status Summary -->
+        <div class="glass-sub p-3.5 rounded-xl border border-violet-500/20 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-violet-300 font-semibold">重日食・毎月0日重朔同期ステータス</span>
+            <span id="telMonthTypeBadge" class="font-mono text-xs px-2 py-0.5 rounded bg-violet-500/20 text-violet-200">小の月 (43 Sol)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-300">
+            <div>
+              <span class="text-slate-400 block">次回の真の重朔:</span>
+              <span id="telNextDoubleNew" class="text-violet-200">計算中...</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block">次回の真の重満:</span>
+              <span id="telNextDoubleFull" class="text-violet-200">計算中...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. OBSERVATION SITE & TIME MACHINE / LEAP HOUR TRACKER -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Site Selector & Time Machine Controls -->
+      <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+            観測火点 ＆ タイムマシン操作
+          </h2>
+          <span id="siteCoordLabel" class="text-xs font-mono text-orange-300">東経 0.0° (本初子午線)</span>
+        </div>
+
+        <!-- Observation Site Selector -->
+        <div>
+          <label for="siteSelect" class="block text-xs text-slate-400 mb-1.5">観測火点（東経 λ に応じて日界・視太陽時・無気時を動的再計算）</label>
+          <select id="siteSelect" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orange-500 transition">
+            <option value="0.0">エアリー0 (Airy-0 / 火中・本初子午線) [0.0°]</option>
+            <option value="-133.8">オリンポス山 (Olympus Mons) [-133.8°]</option>
+            <option value="77.5">ジェゼロ・クレーター (Jezero Crater) [77.5°]</option>
+            <option value="-48.0">バイキング1号基地 (Viking 1 / Chryse) [-48.0°]</option>
+            <option value="-19.1">カール・セーガン基地 (Pathfinder / Ares Vallis) [-19.1°]</option>
+          </select>
+        </div>
+
+        <!-- Direct JST DateTime Input -->
+        <div>
+          <label for="jstInput" class="block text-xs text-slate-400 mb-1.5">日本標準時 (JST) 直接指定ジャンプ</label>
+          <div class="flex gap-2">
+            <input type="datetime-local" id="jstInput" step="1" class="flex-1 rounded-xl bg-slate-900/90 border border-slate-700 px-3 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-orange-500" />
+            <button id="btnJumpJst" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition active:scale-95 shrink-0">
+              移動
+            </button>
+            <button id="btnJumpEpoch" title="上元エポック (第0紀 0年 0月 0日) へワープ" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-mono transition active:scale-95 shrink-0">
+              上元
+            </button>
+          </div>
+        </div>
+
+        <!-- Symmetrical 8-Step Time Travel Buttons -->
+        <div>
+          <div class="text-xs text-slate-400 mb-1.5">相対タイムスリップ（-1年 / -1月 / -1Sol / -1時間 ⇔ +1時間 / +1Sol / +1月 / +1年）</div>
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 font-mono text-xs">
+            <button data-step="year" data-dir="-1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">-1年</button>
+            <button data-step="month" data-dir="-1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">-1月</button>
+            <button data-step="sol" data-dir="-1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">-1Sol</button>
+            <button data-step="hour" data-dir="-1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">-1時間</button>
+            <button data-step="hour" data-dir="1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-orange-200 border border-slate-700 transition active:scale-95">+1時間</button>
+            <button data-step="sol" data-dir="1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-orange-200 border border-slate-700 transition active:scale-95">+1Sol</button>
+            <button data-step="month" data-dir="1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-orange-200 border border-slate-700 transition active:scale-95">+1月</button>
+            <button data-step="year" data-dir="1" class="step-btn py-2 px-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-orange-200 border border-slate-700 transition active:scale-95">+1年</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Leap-AMT (無気時) Tracker -->
+      <div class="lg:col-span-6 glass-panel rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                無気時（閏時）トラッカー
+              </h2>
+              <p class="text-xs text-slate-400">1 Sol (24.6598時間) ごとに0〜1回発生する視太陽時境界非通過の原子時枠</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnPrevLeapHour" class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 transition active:scale-95">
+                ◀ 前閏時
+              </button>
+              <button id="btnNextLeapHour" class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 transition active:scale-95">
+                次閏時 ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- 7-Item Leap Hour List -->
+          <div id="leapHourList" class="space-y-1.5 font-mono text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MONTHLY 7-DAY CALENDAR GRID -->
+    <section class="glass-panel rounded-2xl p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="calMonthTitle" class="text-base sm:text-lg font-bold text-white font-serif">
+              第0紀 0年 0月（小の月・43 Sol）
+            </h2>
+            <span id="calMonthGanzhi" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30">
+              月干支曜宿: 甲子日虚
+            </span>
+          </div>
+          <p id="calMonthSub" class="text-xs text-slate-400 mt-1 font-mono">
+            通算月 #0 ・ セルをクリックするとその日の同時刻へタイムスリップします
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnCalPrevMonth" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">
+            ◀ 前月
+          </button>
+          <button id="btnCalNextMonth" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">
+            次月 ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- 7-Weekday Header (0:日曜 .. 6:土曜) -->
+      <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center text-xs font-bold">
+        <div class="py-1.5 rounded-lg bg-red-950/40 text-red-300 border border-red-900/40">0:日曜</div>
+        <div class="py-1.5 rounded-lg bg-slate-900/70 text-slate-300 border border-slate-800">1:月曜</div>
+        <div class="py-1.5 rounded-lg bg-slate-900/70 text-orange-300 border border-slate-800">2:火曜</div>
+        <div class="py-1.5 rounded-lg bg-slate-900/70 text-sky-300 border border-slate-800">3:水曜</div>
+        <div class="py-1.5 rounded-lg bg-slate-900/70 text-emerald-300 border border-slate-800">4:木曜</div>
+        <div class="py-1.5 rounded-lg bg-slate-900/70 text-amber-300 border border-slate-800">5:金曜</div>
+        <div class="py-1.5 rounded-lg bg-indigo-950/40 text-indigo-300 border border-indigo-900/40">6:土曜</div>
+      </div>
+
+      <!-- Calendar Cells -->
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 新・石氏火星曆（1.5倍重朔月・三十節気定気置閏版）完全実装エンジン
+     * ============================================================================
+     */
+
+    // --- 1. 基本天文定数・基準エポック ---
+    const SOL_SECONDS = 88775.244;
+    const SOL_MS = SOL_SECONDS * 1000;
+    const EPOCH_JD_TT = 1632800.143891;
+    const UNIX_EPOCH_JD = 2440587.5;
+    const TT_MINUS_UTC_SEC = 69.184;
+    const EPOCH_UNIX_MS = ((EPOCH_JD_TT - UNIX_EPOCH_JD) * 86400 - TT_MINUS_UTC_SEC) * 1000;
+    const EPOCH_HOUR_INDEX = Math.floor(EPOCH_UNIX_MS / 3600000);
+
+    // 1.5倍重朔月定数: 202ヶ月 = 8,711 Sol, 5紀(7,210ヶ月)ごとに3日減日
+    const MONTHS_PER_BASE_CYCLE = 202;
+    const SOLS_PER_BASE_CYCLE = 8711;
+    const LARGE_MONTHS_PER_BASE_CYCLE = 25; // 177*43 + 25*44 = 8,711 Sol
+    const MONTHS_PER_KI = 1442; // 93年 = 1,442ヶ月 (93年47閏)
+    const YEARS_PER_KI = 93;
+    const SOLS_PER_5_KI = 310919; // 7,210ヶ月 = 310,919 Sol
+
+    const MEAN_MARS_MONTH_SOL = (8711 / 202) - (3 / 7210); // 43.12330097087379... Sol
+    const PHOBOS_SYNODIC_SOL = MEAN_MARS_MONTH_SOL / 135;    // 0.31943185904351... Sol
+    const DEIMOS_SYNODIC_SOL = MEAN_MARS_MONTH_SOL / 34;     // 1.26833238149629... Sol
+    const SYZYGY_EPOCH_OFFSET_SOL = 0.0; // 上元瞬間＝重朔＝0月0日00時 厳密同期
+    const DOUBLE_NEW_TOLERANCE_SOL = 0.002;
+    const DOUBLE_FULL_TOLERANCE_SOL = 0.005;
+
+    const mod = (n, m) => ((n % m) + m) % m;
+
+    // --- 2. 暦法構造定数・テーブル ---
+    const STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+    const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+    const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+    const MANSIONS_28 = [
+      "虚", "危", "室", "壁", "奎", "婁", "胃",
+      "昴", "畢", "觜", "参", "井", "鬼", "柳",
+      "星", "張", "翼", "軫", "角", "亢", "氐",
+      "房", "心", "尾", "箕", "斗", "牛", "女"
+    ];
+
+    const EARTH_SOLAR_TERMS_24 = [
+      "春分", "清明", "穀雨", "立夏", "小満", "芒種",
+      "夏至", "小暑", "大暑", "立秋", "処暑", "白露",
+      "秋分", "寒露", "霜降", "立冬", "小雪", "大雪",
+      "冬至", "小寒", "大寒", "立春", "雨水", "驚蟄"
+    ];
+
+    const MARS_SOLAR_TERMS_30 = [
+      "春分", "雷明", "虹雨", "火夏", "夏立",
+      "小満", "中満", "梅夏", "半夏", "中暑",
+      "大暑", "秋立", "火秋", "霧粛", "草露",
+      "秋分", "水涸", "寒霜", "火冬", "冬立",
+      "小雪", "中雪", "熊冬", "凍冬", "中寒",
+      "大寒", "春立", "火春", "霞靆", "蠢萌"
+    ];
+
+    const PBS_TERMS = [
+      [0.0071, 2.2353, 49.409],
+      [0.0057, 2.7543, 168.173],
+      [0.0039, 1.1177, 191.837],
+      [0.0037, 15.7866, 21.736],
+      [0.0021, 2.1354, 15.704],
+      [0.0020, 2.4694, 95.528],
+      [0.0018, 32.8493, 49.095]
+    ];
+
+    function getGanzhiYoShuku(idx) {
+      const s = STEMS[mod(idx, 10)];
+      const b = BRANCHES[mod(idx, 12)];
+      const w = WEEKDAYS[mod(idx, 7)];
+      const m = MANSIONS_28[mod(idx, 28)];
+      return {
+        stem: s,
+        branch: b,
+        weekday: w,
+        weekdayIdx: mod(idx, 7),
+        mansion: m,
+        ganzhi: s + b,
+        full: s + b + w + m
+      };
+    }
+
+    function baseMonthDays(totalMonthIdx) {
+      const m202 = mod(totalMonthIdx, MONTHS_PER_BASE_CYCLE);
+      const c1 = Math.floor((LARGE_MONTHS_PER_BASE_CYCLE * (m202 + 1) + 101) / MONTHS_PER_BASE_CYCLE);
+      const c0 = Math.floor((LARGE_MONTHS_PER_BASE_CYCLE * m202 + 101) / MONTHS_PER_BASE_CYCLE);
+      return (c1 - c0 === 1) ? 44 : 43;
+    }
+
+    function hasKiReduction(ki) {
+      const r = mod(ki, 5);
+      return r === 1 || r === 3 || r === 4;
+    }
+
+    const kiReducedMonthCache = new Map();
+    const kiSolsCache = new Map();
+
+    function getReducedMonthForKi(ki) {
+      if (!hasKiReduction(ki)) return null;
+      if (kiReducedMonthCache.has(ki)) return kiReducedMonthCache.get(ki);
+      const endM = (ki + 1) * MONTHS_PER_KI - 1;
+      const startM = endM - 15;
+      let chosen = null;
+      for (let m = endM; m >= startM; m--) {
+        if (baseMonthDays(m) === 44) {
+          chosen = m;
+          break;
+        }
+      }
+      kiReducedMonthCache.set(ki, chosen);
+      return chosen;
+    }
+
+    function getMonthLengthInfo(totalMonthIdx) {
+      const base = baseMonthDays(totalMonthIdx);
+      if (base === 43) {
+        return { days: 43, sizeType: "小", isReducedMonth: false };
+      }
+      const ki = Math.floor(totalMonthIdx / MONTHS_PER_KI);
+      const reducedM = getReducedMonthForKi(ki);
+      if (reducedM === totalMonthIdx) {
+        return { days: 43, sizeType: "中", isReducedMonth: true };
+      }
+      return { days: 44, sizeType: "大", isReducedMonth: false };
+    }
+
+    function getSolsInKi(ki) {
+      if (kiSolsCache.has(ki)) return kiSolsCache.get(ki);
+      const startM = ki * MONTHS_PER_KI;
+      let sum = 0;
+      for (let i = 0; i < MONTHS_PER_KI; i++) {
+        sum += baseMonthDays(startM + i);
+      }
+      if (hasKiReduction(ki) && getReducedMonthForKi(ki) !== null) {
+        sum -= 1;
+      }
+      kiSolsCache.set(ki, sum);
+      return sum;
+    }
+
+    function getKiStartSol(ki) {
+      const fiveKiBlocks = Math.floor(ki / 5);
+      const remKi = mod(ki, 5);
+      const baseKi = fiveKiBlocks * 5;
+      let sol = fiveKiBlocks * SOLS_PER_5_KI;
+      for (let k = baseKi; k < baseKi + remKi; k++) {
+        sol += getSolsInKi(k);
+      }
+      return sol;
+    }
+
+    function getMonthRecordFromTotalSol(totalSol) {
+      let fiveKiEst = Math.floor(totalSol / SOLS_PER_5_KI);
+      let ki = fiveKiEst * 5;
+      let kiStart = getKiStartSol(ki);
+
+      while (kiStart + getSolsInKi(ki) <= totalSol) {
+        kiStart += getSolsInKi(ki);
+        ki++;
+      }
+      while (kiStart > totalSol) {
+        ki--;
+        kiStart -= getSolsInKi(ki);
+      }
+
+      const solInKi = totalSol - kiStart;
+      const startMonthOfKi = ki * MONTHS_PER_KI;
+      const reducedMonth = getReducedMonthForKi(ki);
+
+      let accSol = 0;
+      for (let m = 0; m < MONTHS_PER_KI; m++) {
+        const absM = startMonthOfKi + m;
+        const base = baseMonthDays(absM);
+        const isReduced = (absM === reducedMonth);
+        const d = isReduced ? 43 : base;
+        if (accSol + d > solInKi) {
+          const sizeType = isReduced ? "中" : (d === 44 ? "大" : "小");
+          return {
+            totalMonthIdx: absM,
+            monthStartTotalSol: kiStart + accSol,
+            monthDays: d,
+            dayInMonth: solInKi - accSol,
+            sizeType,
+            isReducedMonth: isReduced
+          };
+        }
+        accSol += d;
+      }
+      const lastM = startMonthOfKi + MONTHS_PER_KI - 1;
+      const info = getMonthLengthInfo(lastM);
+      return {
+        totalMonthIdx: lastM,
+        monthStartTotalSol: kiStart + accSol - info.days,
+        monthDays: info.days,
+        dayInMonth: 0,
+        sizeType: info.sizeType,
+        isReducedMonth: info.isReducedMonth
+      };
+    }
+
+    function getMonthRecordByIdx(totalMonthIdx) {
+      const ki = Math.floor(totalMonthIdx / MONTHS_PER_KI);
+      const monthInKi = mod(totalMonthIdx, MONTHS_PER_KI);
+      let sol = getKiStartSol(ki);
+      const startMonthOfKi = ki * MONTHS_PER_KI;
+      const reducedMonth = getReducedMonthForKi(ki);
+
+      for (let i = 0; i < monthInKi; i++) {
+        const m = startMonthOfKi + i;
+        const base = baseMonthDays(m);
+        sol += (m === reducedMonth) ? 43 : base;
+      }
+      const info = getMonthLengthInfo(totalMonthIdx);
+      return {
+        totalMonthIdx,
+        monthStartTotalSol: sol,
+        monthDays: info.days,
+        dayInMonth: 0,
+        sizeType: info.sizeType,
+        isReducedMonth: info.isReducedMonth
+      };
+    }
+
+    // --- 3. 天文計算エンジン（NASA Mars24 準拠） ---
+    const DEG2RAD = Math.PI / 180;
+
+    function computeAstronomy(unixMs, eastLonDeg) {
+      const jdUtc = UNIX_EPOCH_JD + unixMs / 86400000;
+      const jdTt = jdUtc + TT_MINUS_UTC_SEC / 86400;
+      const dtJ2000 = jdTt - 2451545.0;
+
+      const M = mod(19.3871 + 0.52402073 * dtJ2000, 360);
+      const alphaFMS = mod(270.3871 + 0.524038496 * dtJ2000, 360);
+
+      let pbs = 0;
+      for (let i = 0; i < PBS_TERMS.length; i++) {
+        const [A, P, phi] = PBS_TERMS[i];
+        pbs += A * Math.cos(((0.985626 * dtJ2000) / P + phi) * DEG2RAD);
+      }
+
+      const Mrad = M * DEG2RAD;
+      const vMinusM =
+        (10.691 + 3.0e-7 * dtJ2000) * Math.sin(Mrad) +
+        0.623 * Math.sin(2 * Mrad) +
+        0.050 * Math.sin(3 * Mrad) +
+        0.005 * Math.sin(4 * Mrad) +
+        0.0005 * Math.sin(5 * Mrad) +
+        pbs;
+
+      const Ls = mod(alphaFMS + vMinusM, 360);
+      const LsRad = Ls * DEG2RAD;
+
+      const perihelionLs = mod(alphaFMS - M, 360);
+      const aphelionLs = mod(perihelionLs + 180, 360);
+
+      const eotDeg =
+        2.861 * Math.sin(2 * LsRad) -
+        0.071 * Math.sin(4 * LsRad) +
+        0.002 * Math.sin(6 * LsRad) -
+        vMinusM;
+      const eotHours = eotDeg / 15;
+
+      const msd = (jdTt - 2405522.0028779) / 1.0274912517;
+      const mtcHours = mod(msd * 24, 24);
+      const lastHours = mod(mtcHours + eastLonDeg / 15 + eotHours, 24);
+
+      const meanSolFloat = ((unixMs - EPOCH_UNIX_MS) / 1000) / SOL_SECONDS;
+      const continuousSolarHours = meanSolFloat * 24 + eastLonDeg / 15 + eotHours;
+
+      const term30Idx = Math.floor(Ls / 12) % 30;
+      const nextTerm30Idx = (term30Idx + 1) % 30;
+      const nextTerm30Deg = nextTerm30Idx * 12;
+      const isZhongqi30 = (term30Idx % 2 === 0);
+
+      const earthTerm24Idx = Math.floor(Ls / 15) % 24;
+
+      const ecc = 0.093412;
+      const trueAnomalyRad = (M + vMinusM) * DEG2RAD;
+      const omegaInst =
+        (360 / 668.5991) *
+        Math.pow(1 + ecc * Math.cos(trueAnomalyRad), 2) /
+        Math.pow(1 - ecc * ecc, 1.5);
+
+      const deltaLs30 = mod(nextTerm30Deg - Ls, 360) || 360;
+      const estSolToNextTerm30 = deltaLs30 / omegaInst;
+
+      return {
+        jdUtc,
+        jdTt,
+        dtJ2000,
+        M,
+        alphaFMS,
+        vMinusM,
+        Ls,
+        perihelionLs,
+        aphelionLs,
+        eotDeg,
+        eotHours,
+        msd,
+        mtcHours,
+        lastHours,
+        meanSolFloat,
+        continuousSolarHours,
+        term30Idx,
+        term30Name: MARS_SOLAR_TERMS_30[term30Idx],
+        isZhongqi30,
+        zhongqiNum: isZhongqi30 ? term30Idx / 2 : null,
+        nextTerm30Idx,
+        nextTerm30Name: MARS_SOLAR_TERMS_30[nextTerm30Idx],
+        nextTerm30Deg,
+        earthTerm24Idx,
+        earthTerm24Name: EARTH_SOLAR_TERMS_24[earthTerm24Idx],
+        omegaInst,
+        estSolToNextTerm30
+      };
+    }
+
+    function findNextMarsTerm30Ms(unixMs, eastLonDeg) {
+      const astro = computeAstronomy(unixMs, eastLonDeg);
+      const targetDeg = astro.nextTerm30Deg;
+      let low = unixMs;
+      let high = unixMs + (astro.estSolToNextTerm30 + 2.0) * SOL_MS;
+
+      const angleDiff = (ls) => {
+        let d = ls - targetDeg;
+        while (d > 180) d -= 360;
+        while (d < -180) d += 360;
+        return d;
+      };
+
+      for (let i = 0; i < 36; i++) {
+        const mid = (low + high) / 2;
+        const midLs = computeAstronomy(mid, eastLonDeg).Ls;
+        if (angleDiff(midLs) < 0) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      const crossingMs = (low + high) / 2;
+      return {
+        termIdx: astro.nextTerm30Idx,
+        termName: astro.nextTerm30Name,
+        isZhongqi: astro.nextTerm30Idx % 2 === 0,
+        zhongqiNum: astro.nextTerm30Idx % 2 === 0 ? astro.nextTerm30Idx / 2 : null,
+        targetDeg,
+        crossingMs,
+        remSols: (crossingMs - unixMs) / SOL_MS
+      };
+    }
+
+    // --- 4. 定気法・遠日点最接近優先置閏則（春分＝0月絶対アンカー） ---
+    const springAnchorMonthCache = new Map();
+    const yearStructureCache = new Map();
+
+    function findVernalEquinoxMsNear(approxUnixMs) {
+      const angleDiff = (ls) => {
+        let d = ls;
+        if (d > 180) d -= 360;
+        return d;
+      };
+      let low = approxUnixMs - 120 * SOL_MS;
+      let high = approxUnixMs + 120 * SOL_MS;
+      const step = 10 * SOL_MS;
+      for (let t = low; t < high; t += step) {
+        const d0 = angleDiff(computeAstronomy(t, 0).Ls);
+        const d1 = angleDiff(computeAstronomy(t + step, 0).Ls);
+        if (d0 <= 0 && d1 >= 0) {
+          low = t;
+          high = t + step;
+          break;
+        }
+      }
+      for (let i = 0; i < 42; i++) {
+        const mid = (low + high) / 2;
+        const ls = computeAstronomy(mid, 0).Ls;
+        if (angleDiff(ls) < 0) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      return (low + high) / 2;
+    }
+
+    function getSpringAnchorMonth(totalYearIdx, eastLonDeg) {
+      const key = `${totalYearIdx}_${eastLonDeg}`;
+      if (springAnchorMonthCache.has(key)) return springAnchorMonthCache.get(key);
+
+      if (totalYearIdx === 0) {
+        springAnchorMonthCache.set(key, 0);
+        return 0;
+      }
+
+      const approxEquinoxMs = EPOCH_UNIX_MS + (totalYearIdx * 668.5991) * SOL_MS;
+      const exactEquinoxMs = findVernalEquinoxMsNear(approxEquinoxMs);
+
+      const elapsedSec = (exactEquinoxMs - EPOCH_UNIX_MS) / 1000;
+      const localOffsetSec = (eastLonDeg / 360) * SOL_SECONDS;
+      const equinoxTotalSol = Math.floor((elapsedSec + localOffsetSec) / SOL_SECONDS);
+      const mRec = getMonthRecordFromTotalSol(equinoxTotalSol);
+
+      springAnchorMonthCache.set(key, mRec.totalMonthIdx);
+      return mRec.totalMonthIdx;
+    }
+
+    function buildMarsYearStructure(totalYearIdx, eastLonDeg) {
+      const key = `${totalYearIdx}_${eastLonDeg}`;
+      if (yearStructureCache.has(key)) return yearStructureCache.get(key);
+
+      const mStart = getSpringAnchorMonth(totalYearIdx, eastLonDeg);
+      const mNext = getSpringAnchorMonth(totalYearIdx + 1, eastLonDeg);
+      const monthCount = mNext - mStart;
+      const isLeapYear = (monthCount >= 16);
+
+      const localOffsetSec = (eastLonDeg / 360) * SOL_SECONDS;
+      const monthRecords = [];
+
+      for (let i = 0; i < monthCount; i++) {
+        const absM = mStart + i;
+        const rec = getMonthRecordByIdx(absM);
+        const startMs = EPOCH_UNIX_MS + (rec.monthStartTotalSol * SOL_SECONDS - localOffsetSec) * 1000;
+        const endMs = startMs + rec.monthDays * SOL_MS;
+        const midMs = (startMs + endMs) / 2;
+
+        const zhongqis = [];
+        let cursor = startMs;
+        while (cursor < endMs) {
+          const nt = findNextMarsTerm30Ms(cursor, eastLonDeg);
+          if (nt.crossingMs < endMs) {
+            if (nt.isZhongqi) {
+              zhongqis.push(nt.zhongqiNum);
+            }
+            cursor = nt.crossingMs + 60000;
+          } else {
+            break;
+          }
+        }
+
+        const midAstro = computeAstronomy(midMs, eastLonDeg);
+        let diffAph = Math.abs(midAstro.Ls - midAstro.aphelionLs);
+        if (diffAph > 180) diffAph = 360 - diffAph;
+
+        monthRecords.push({
+          indexInYear: i,
+          totalMonthIdx: absM,
+          monthStartTotalSol: rec.monthStartTotalSol,
+          monthDays: rec.monthDays,
+          sizeType: rec.sizeType,
+          isReducedMonth: rec.isReducedMonth,
+          zhongqis,
+          hasZhongqi: zhongqis.length > 0,
+          aphelionDistDeg: diffAph,
+          aphelionLsAtMid: midAstro.aphelionLs
+        });
+      }
+
+      let leapMonthIndexInYear = -1;
+      if (isLeapYear) {
+        const candidates = monthRecords.filter((r) => r.indexInYear > 0 && !r.hasZhongqi);
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => a.aphelionDistDeg - b.aphelionDistDeg);
+          leapMonthIndexInYear = candidates[0].indexInYear;
+        } else {
+          const nonZero = monthRecords.filter((r) => r.indexInYear > 0);
+          nonZero.sort((a, b) => a.aphelionDistDeg - b.aphelionDistDeg);
+          leapMonthIndexInYear = nonZero[0].indexInYear;
+        }
+      }
+
+      let seqNum = 0;
+      for (let i = 0; i < monthCount; i++) {
+        const rec = monthRecords[i];
+        if (i === leapMonthIndexInYear) {
+          const prevNum = Math.max(0, seqNum - 1);
+          rec.monthName = `閏${prevNum}月`;
+          rec.isLeapMonth = true;
+        } else {
+          rec.monthName = `${seqNum}月`;
+          rec.isLeapMonth = false;
+          seqNum++;
+        }
+      }
+
+      const structure = {
+        totalYearIdx,
+        mStart,
+        mNext,
+        monthCount,
+        isLeapYear,
+        leapMonthIndexInYear,
+        months: monthRecords
+      };
+      yearStructureCache.set(key, structure);
+      return structure;
+    }
+
+    function resolveCalendarFromTotalSol(totalSol, eastLonDeg = 0) {
+      const mRec = getMonthRecordFromTotalSol(totalSol);
+      const totalMonthIdx = mRec.totalMonthIdx;
+
+      let estYear = Math.floor(totalMonthIdx / 15.504347);
+      while (getSpringAnchorMonth(estYear + 1, eastLonDeg) <= totalMonthIdx) {
+        estYear++;
+      }
+      while (getSpringAnchorMonth(estYear, eastLonDeg) > totalMonthIdx) {
+        estYear--;
+      }
+
+      const yearStruct = buildMarsYearStructure(estYear, eastLonDeg);
+      const idxInYear = totalMonthIdx - yearStruct.mStart;
+      const monthInfo = yearStruct.months[idxInYear];
+
+      const ki = Math.floor(estYear / YEARS_PER_KI);
+      const yearInKi = mod(estYear, YEARS_PER_KI);
+      const nextKiStart = getKiStartSol(ki + 1);
+      const daysLeftInKi = nextKiStart - 1 - totalSol;
+      const yearsLeftInKi = 92 - yearInKi;
+
+      const monthSizeLabel = `${mRec.sizeType}の月`;
+
+      return {
+        ki,
+        yearInKi,
+        yearsLeftInKi,
+        daysLeftInKi,
+        totalYearIdx: estYear,
+        isLeapYear: yearStruct.isLeapYear,
+        monthsInThisYear: yearStruct.monthCount,
+        monthInYearIdx: idxInYear,
+        totalMonthIdx,
+        monthName: monthInfo.monthName,
+        isLeapMonth: monthInfo.isLeapMonth,
+        zhongqisInMonth: monthInfo.zhongqis,
+        monthSizeLabel,
+        dayInMonth: mRec.dayInMonth,
+        monthDays: mRec.monthDays,
+        sizeType: mRec.sizeType,
+        monthStartTotalSol: mRec.monthStartTotalSol,
+        isReducedMonth: mRec.isReducedMonth
+      };
+    }
+
+    // --- 5. 定気法 Leap-AMT（無気置閏時法）計時アルゴリズム ---
+    function getContinuousSolarHoursAt(unixMs, eastLonDeg) {
+      const jdUtc = UNIX_EPOCH_JD + unixMs / 86400000;
+      const jdTt = jdUtc + TT_MINUS_UTC_SEC / 86400;
+      const dtJ2000 = jdTt - 2451545.0;
+      const M = mod(19.3871 + 0.52402073 * dtJ2000, 360);
+      const alphaFMS = mod(270.3871 + 0.524038496 * dtJ2000, 360);
+      let pbs = 0;
+      for (let i = 0; i < PBS_TERMS.length; i++) {
+        const [A, P, phi] = PBS_TERMS[i];
+        pbs += A * Math.cos(((0.985626 * dtJ2000) / P + phi) * DEG2RAD);
+      }
+      const Mrad = M * DEG2RAD;
+      const vMinusM =
+        (10.691 + 3.0e-7 * dtJ2000) * Math.sin(Mrad) +
+        0.623 * Math.sin(2 * Mrad) +
+        0.050 * Math.sin(3 * Mrad) +
+        0.005 * Math.sin(4 * Mrad) +
+        0.0005 * Math.sin(5 * Mrad) +
+        pbs;
+      const Ls = mod(alphaFMS + vMinusM, 360);
+      const LsRad = Ls * DEG2RAD;
+      const eotDeg =
+        2.861 * Math.sin(2 * LsRad) -
+        0.071 * Math.sin(4 * LsRad) +
+        0.002 * Math.sin(6 * LsRad) -
+        vMinusM;
+      const meanSolFloat = ((unixMs - EPOCH_UNIX_MS) / 1000) / SOL_SECONDS;
+      return meanSolFloat * 24 + eastLonDeg / 15 + eotDeg / 15;
+    }
+
+    function analyzeAtomicHourFrame(hIdx, eastLonDeg) {
+      const t0 = hIdx * 3600000;
+      const t1 = t0 + 3600000;
+      const s0 = getContinuousSolarHoursAt(t0, eastLonDeg);
+      const s1 = getContinuousSolarHoursAt(t1, eastLonDeg);
+      const f0 = Math.floor(s0);
+      const f1 = Math.floor(s1);
+
+      if (f0 === f1) {
+        return {
+          hIdx,
+          t0,
+          t1,
+          isLeapHour: true,
+          crossingMs: null,
+          crossedSolarHourMod24: null
+        };
+      }
+
+      let low = t0;
+      let high = t1;
+      for (let i = 0; i < 24; i++) {
+        const mid = (low + high) / 2;
+        if (getContinuousSolarHoursAt(mid, eastLonDeg) < f1) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      return {
+        hIdx,
+        t0,
+        t1,
+        isLeapHour: false,
+        crossingMs: (low + high) / 2,
+        crossedSolarHourMod24: mod(f1, 24)
+      };
+    }
+
+    const SOLAR_LANDMARK_NAMES = {
+      0: "正子(00時)",
+      6: "卯正(06時)",
+      12: "正午(12時)",
+      18: "酉正(18時)"
+    };
+
+    function computeLeapAMT(unixMs, eastLonDeg) {
+      const elapsedSec = (unixMs - EPOCH_UNIX_MS) / 1000;
+      const localOffsetSec = (eastLonDeg / 360) * SOL_SECONDS;
+      const totalSol = Math.floor((elapsedSec + localOffsetSec) / SOL_SECONDS);
+
+      const solStartMs = EPOCH_UNIX_MS + (totalSol * SOL_SECONDS - localOffsetSec) * 1000;
+      const firstAtomicHourOfSol = Math.floor(solStartMs / 3600000);
+      const hCur = Math.floor(unixMs / 3600000);
+
+      let regularHourCount = 0;
+      for (let h = firstAtomicHourOfSol; h < hCur; h++) {
+        const sA = getContinuousSolarHoursAt(h * 3600000, eastLonDeg);
+        const sB = getContinuousSolarHoursAt((h + 1) * 3600000, eastLonDeg);
+        if (Math.floor(sA) !== Math.floor(sB)) {
+          regularHourCount++;
+        }
+      }
+
+      const curFrame = analyzeAtomicHourFrame(hCur, eastLonDeg);
+      const displayHour = mod(regularHourCount, 24);
+      const hourPad = String(displayHour).padStart(2, "0");
+      const hourStr = curFrame.isLeapHour ? `閏${hourPad}時` : `${hourPad}時`;
+
+      const dt = new Date(unixMs);
+      const minute = dt.getUTCMinutes();
+      const second = dt.getUTCSeconds();
+      const ms = dt.getUTCMilliseconds();
+
+      const totalHourIdx = hCur - EPOCH_HOUR_INDEX;
+
+      return {
+        totalSol,
+        solStartMs,
+        hCur,
+        totalHourIdx,
+        isLeapHour: curFrame.isLeapHour,
+        displayHour,
+        hourStr,
+        minute,
+        second,
+        ms,
+        curFrame
+      };
+    }
+
+    // --- 6. 二衛星朔望・重朔・重満探索アルゴリズム ---
+    function computeSatellites(meanSolFloat) {
+      const adjSol = meanSolFloat - SYZYGY_EPOCH_OFFSET_SOL;
+      const phobosAge = mod(adjSol, PHOBOS_SYNODIC_SOL);
+      const deimosAge = mod(adjSol, DEIMOS_SYNODIC_SOL);
+
+      const phobosPhase01 = phobosAge / PHOBOS_SYNODIC_SOL;
+      const deimosPhase01 = deimosAge / DEIMOS_SYNODIC_SOL;
+
+      const phobosIllum = 50 * (1 - Math.cos(2 * Math.PI * phobosPhase01));
+      const deimosIllum = 50 * (1 - Math.cos(2 * Math.PI * deimosPhase01));
+
+      const prevPhobosNewDelta = phobosAge > 1e-6 ? phobosAge : PHOBOS_SYNODIC_SOL;
+      const nextPhobosNewDelta = PHOBOS_SYNODIC_SOL - phobosAge;
+
+      const phobosFullAge = mod(adjSol - 0.5 * PHOBOS_SYNODIC_SOL, PHOBOS_SYNODIC_SOL);
+      const prevPhobosFullDelta = phobosFullAge > 1e-6 ? phobosFullAge : PHOBOS_SYNODIC_SOL;
+      const nextPhobosFullDelta = PHOBOS_SYNODIC_SOL - phobosFullAge;
+
+      const prevDeimosNewDelta = deimosAge > 1e-6 ? deimosAge : DEIMOS_SYNODIC_SOL;
+      const nextDeimosNewDelta = DEIMOS_SYNODIC_SOL - deimosAge;
+
+      const deimosFullAge = mod(adjSol - 0.5 * DEIMOS_SYNODIC_SOL, DEIMOS_SYNODIC_SOL);
+      const prevDeimosFullDelta = deimosFullAge > 1e-6 ? deimosFullAge : DEIMOS_SYNODIC_SOL;
+      const nextDeimosFullDelta = DEIMOS_SYNODIC_SOL - deimosFullAge;
+
+      return {
+        adjSol,
+        phobosAge,
+        phobosPhase01,
+        phobosIllum,
+        deimosAge,
+        deimosPhase01,
+        deimosIllum,
+        prevPhobosNewDelta,
+        nextPhobosNewDelta,
+        prevPhobosFullDelta,
+        nextPhobosFullDelta,
+        prevDeimosNewDelta,
+        nextDeimosNewDelta,
+        prevDeimosFullDelta,
+        nextDeimosFullDelta
+      };
+    }
+
+    function findSingleSatelliteEventMs(unixMs, periodSol, targetPhase, dir) {
+      const meanSolFloat = ((unixMs - EPOCH_UNIX_MS) / 1000) / SOL_SECONDS;
+      const adjSol = meanSolFloat - SYZYGY_EPOCH_OFFSET_SOL;
+      const eps = 1e-6;
+
+      let k = Math.floor(adjSol / periodSol - targetPhase);
+      let candidateAdj = (k + targetPhase) * periodSol;
+
+      if (dir === "next") {
+        while (candidateAdj <= adjSol + eps) {
+          k++;
+          candidateAdj = (k + targetPhase) * periodSol;
+        }
+      } else {
+        while (candidateAdj >= adjSol - eps) {
+          k--;
+          candidateAdj = (k + targetPhase) * periodSol;
+        }
+      }
+      const targetMeanSol = candidateAdj + SYZYGY_EPOCH_OFFSET_SOL;
+      return EPOCH_UNIX_MS + targetMeanSol * SOL_MS;
+    }
+
+    function findDoubleSyzygyMs(unixMs, targetPhase, dir) {
+      const tolerance = targetPhase === 0 ? DOUBLE_NEW_TOLERANCE_SOL : DOUBLE_FULL_TOLERANCE_SOL;
+      const meanSolFloat = ((unixMs - EPOCH_UNIX_MS) / 1000) / SOL_SECONDS;
+      const adjSol = meanSolFloat - SYZYGY_EPOCH_OFFSET_SOL;
+      const eps = 1e-5;
+
+      let k = Math.floor(adjSol / DEIMOS_SYNODIC_SOL - targetPhase);
+      if (dir === "next") {
+        if ((k + targetPhase) * DEIMOS_SYNODIC_SOL <= adjSol + eps) k++;
+      } else {
+        if ((k + targetPhase) * DEIMOS_SYNODIC_SOL >= adjSol - eps) k--;
+      }
+
+      for (let iter = 0; iter < 1000; iter++) {
+        const deimosEventAdjSol = (k + targetPhase) * DEIMOS_SYNODIC_SOL;
+        const ratio = deimosEventAdjSol / PHOBOS_SYNODIC_SOL - targetPhase;
+        const phobosErrSol = Math.abs(ratio - Math.round(ratio)) * PHOBOS_SYNODIC_SOL;
+
+        if (phobosErrSol <= tolerance) {
+          const targetMeanSol = deimosEventAdjSol + SYZYGY_EPOCH_OFFSET_SOL;
+          return EPOCH_UNIX_MS + targetMeanSol * SOL_MS;
+        }
+        k += (dir === "next" ? 1 : -1);
+      }
+      return unixMs;
+    }
+
+    function findAdjacentLeapHourMs(unixMs, eastLonDeg, dir) {
+      const hCur = Math.floor(unixMs / 3600000);
+      let h = hCur + (dir === "next" ? 1 : -1);
+      for (let i = 0; i < 200; i++) {
+        const frame = analyzeAtomicHourFrame(h, eastLonDeg);
+        if (frame.isLeapHour) {
+          return frame.t0 + 1000;
+        }
+        h += (dir === "next" ? 1 : -1);
+      }
+      return unixMs;
+    }
+
+    function getSurroundingLeapHours(unixMs, eastLonDeg) {
+      const hCur = Math.floor(unixMs / 3600000);
+      const past = [];
+      let h = hCur - 1;
+      while (past.length < 2 && h > hCur - 300) {
+        if (analyzeAtomicHourFrame(h, eastLonDeg).isLeapHour) {
+          past.unshift(h);
+        }
+        h--;
+      }
+
+      const currentAndFuture = [];
+      h = hCur;
+      while (currentAndFuture.length < 5 && h < hCur + 500) {
+        if (analyzeAtomicHourFrame(h, eastLonDeg).isLeapHour) {
+          currentAndFuture.push(h);
+        }
+        h++;
+      }
+
+      return [...past, ...currentAndFuture].map((hIdx) => {
+        const tMid = hIdx * 3600000 + 1800000;
+        const amt = computeLeapAMT(tMid, eastLonDeg);
+        const cal = resolveCalendarFromTotalSol(amt.totalSol, eastLonDeg);
+        return {
+          hIdx,
+          t0: hIdx * 3600000,
+          isCurrent: hIdx === hCur,
+          isPast: hIdx < hCur,
+          amt,
+          cal
+        };
+      });
+    }
+
+    // --- 7. フォーマット・ユーティリティ ---
+    function formatJST(unixMs, includeMs = true) {
+      const jst = new Date(unixMs + 9 * 3600000);
+      const Y = jst.getUTCFullYear();
+      const M = String(jst.getUTCMonth() + 1).padStart(2, "0");
+      const D = String(jst.getUTCDate()).padStart(2, "0");
+      const h = String(jst.getUTCHours()).padStart(2, "0");
+      const m = String(jst.getUTCMinutes()).padStart(2, "0");
+      const s = String(jst.getUTCSeconds()).padStart(2, "0");
+      if (!includeMs) return `${Y}-${M}-${D} ${h}:${m}:${s}`;
+      const ms = String(jst.getUTCMilliseconds()).padStart(3, "0");
+      return `${Y}-${M}-${D} ${h}:${m}:${s}.${ms}`;
+    }
+
+    function formatJSTInput(unixMs) {
+      const jst = new Date(unixMs + 9 * 3600000);
+      const Y = String(jst.getUTCFullYear()).padStart(4, "0");
+      const M = String(jst.getUTCMonth() + 1).padStart(2, "0");
+      const D = String(jst.getUTCDate()).padStart(2, "0");
+      const h = String(jst.getUTCHours()).padStart(2, "0");
+      const m = String(jst.getUTCMinutes()).padStart(2, "0");
+      const s = String(jst.getUTCSeconds()).padStart(2, "0");
+      return `${Y}-${M}-${D}T${h}:${m}:${s}`;
+    }
+
+    function formatHoursHMS(hoursFloat, includeMs = false) {
+      const totalMs = Math.floor(mod(hoursFloat, 24) * 3600000);
+      const h = String(Math.floor(totalMs / 3600000)).padStart(2, "0");
+      const m = String(Math.floor((totalMs % 3600000) / 60000)).padStart(2, "0");
+      const s = String(Math.floor((totalMs % 60000) / 1000)).padStart(2, "0");
+      if (!includeMs) return `${h}:${m}:${s}`;
+      const ms = String(totalMs % 1000).padStart(3, "0");
+      return `${h}:${m}:${s}.${ms}`;
+    }
+
+    // --- 8. アプリケーション状態管理 ---
+    const state = {
+      simUnixMs: Date.now(),
+      lastPerfNow: performance.now(),
+      isPlaying: true,
+      speed: 1,
+      eastLonDeg: 0.0,
+      siteName: "エアリー0",
+      lastHourKey: null,
+      lastSolKey: null,
+      lastMonthKey: null,
+      renderedMonthIdx: null,
+      monthEventsCache: null
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      document.getElementById("toastMsg").textContent = msg;
+      box.classList.remove("opacity-0", "translate-y-2");
+      box.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove("opacity-100", "translate-y-0");
+        box.classList.add("opacity-0", "translate-y-2");
+      }, 2400);
+    }
+
+    function setSimTime(newUnixMs, label = null) {
+      state.simUnixMs = newUnixMs;
+      state.lastPerfNow = performance.now();
+      state.lastHourKey = null;
+      state.lastSolKey = null;
+      state.lastMonthKey = null;
+      updateJstInputField();
+      if (label) showToast(label);
+      renderFrame(true);
+    }
+
+    function updateJstInputField() {
+      const inp = document.getElementById("jstInput");
+      if (document.activeElement !== inp) {
+        inp.value = formatJSTInput(state.simUnixMs);
+      }
+    }
+
+    // --- 9. HTML5 CANVAS 衛星朔望ビジュアライザー ---
+    const canvas = document.getElementById("syzygyCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById("canvasWrapper");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = wrapper.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    const STARS = Array.from({ length: 55 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 137) % 100) / 100,
+      r: (i % 3 === 0) ? 1.3 : 0.8,
+      a: 0.25 + ((i * 29) % 60) / 100
+    }));
+
+    function drawSyzygyCanvas(sat, astro) {
+      const wrapper = document.getElementById("canvasWrapper");
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      for (const st of STARS) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${st.a})`;
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const sunGrad = ctx.createLinearGradient(0, 0, w * 0.45, 0);
+      sunGrad.addColorStop(0, "rgba(253, 224, 71, 0.14)");
+      sunGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, w * 0.45, h);
+
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.22)";
+      ctx.setLineDash([4, 4]);
+      for (let row = 0.25; row <= 0.75; row += 0.25) {
+        ctx.beginPath();
+        ctx.moveTo(14, h * row);
+        ctx.lineTo(w * 0.24, h * row);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const cx = w * 0.52;
+      const cy = h * 0.48;
+      const minDim = Math.min(w, h);
+      const marsR = Math.max(22, minDim * 0.13);
+      const phobosOrbitR = Math.max(48, minDim * 0.27);
+      const deimosOrbitR = Math.max(78, minDim * 0.41);
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.24)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, phobosOrbitR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.22)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, deimosOrbitR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(167, 139, 250, 0.55)";
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      ctx.textAlign = "right";
+      ctx.fillText("朔(New)", cx - deimosOrbitR - 8, cy + 3);
+      ctx.textAlign = "left";
+      ctx.fillText("満(Full)", cx + deimosOrbitR + 8, cy + 3);
+
+      const shadowGrad = ctx.createLinearGradient(cx, cy, cx + deimosOrbitR + 30, cy);
+      shadowGrad.addColorStop(0, "rgba(2, 4, 10, 0.72)");
+      shadowGrad.addColorStop(1, "rgba(2, 4, 10, 0)");
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - marsR);
+      ctx.lineTo(cx + deimosOrbitR + 35, cy - marsR * 0.85);
+      ctx.lineTo(cx + deimosOrbitR + 35, cy + marsR * 0.85);
+      ctx.lineTo(cx, cy + marsR);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, marsR, 0, Math.PI * 2);
+      ctx.clip();
+
+      const marsGrad = ctx.createRadialGradient(cx - marsR * 0.45, cy - marsR * 0.3, marsR * 0.1, cx, cy, marsR * 1.2);
+      marsGrad.addColorStop(0, "#fb923c");
+      marsGrad.addColorStop(0.55, "#c2410c");
+      marsGrad.addColorStop(1, "#431407");
+      ctx.fillStyle = marsGrad;
+      ctx.fillRect(cx - marsR, cy - marsR, marsR * 2, marsR * 2);
+
+      ctx.fillStyle = "rgba(67, 20, 7, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(cx - marsR * 0.2, cy + marsR * 0.1, marsR * 0.35, marsR * 0.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      const nightGrad = ctx.createLinearGradient(cx - marsR * 0.1, cy, cx + marsR, cy);
+      nightGrad.addColorStop(0, "rgba(5, 7, 15, 0)");
+      nightGrad.addColorStop(0.45, "rgba(5, 7, 15, 0.72)");
+      nightGrad.addColorStop(1, "rgba(5, 7, 15, 0.92)");
+      ctx.fillStyle = nightGrad;
+      ctx.fillRect(cx - marsR, cy - marsR, marsR * 2, marsR * 2);
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(251, 146, 60, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, marsR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const drawMoon = (phase01, orbitR, radius, colorHex, label) => {
+        const angle = Math.PI - phase01 * Math.PI * 2;
+        const mx = cx + Math.cos(angle) * orbitR;
+        const my = cy - Math.sin(angle) * orbitR;
+
+        ctx.strokeStyle = colorHex + "44";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(mx, my);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(mx, my, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(mx - radius, my - radius, radius * 2, radius * 2);
+
+        ctx.fillStyle = colorHex;
+        ctx.beginPath();
+        ctx.arc(mx, my, radius, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(mx, my, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = colorHex;
+        ctx.font = "bold 11px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(label, mx, my - radius - 5);
+      };
+
+      drawMoon(sat.phobosPhase01, phobosOrbitR, 6, "#facc15", "Ф");
+      drawMoon(sat.deimosPhase01, deimosOrbitR, 5, "#22d3ee", "Д");
+
+      const pErrNew = Math.min(sat.phobosPhase01, 1 - sat.phobosPhase01) * PHOBOS_SYNODIC_SOL;
+      const dErrNew = Math.min(sat.deimosPhase01, 1 - sat.deimosPhase01) * DEIMOS_SYNODIC_SOL;
+      const pErrFull = Math.abs(sat.phobosPhase01 - 0.5) * PHOBOS_SYNODIC_SOL;
+      const dErrFull = Math.abs(sat.deimosPhase01 - 0.5) * DEIMOS_SYNODIC_SOL;
+
+      if (pErrNew <= 0.015 && dErrNew <= 0.03) {
+        ctx.strokeStyle = "rgba(167, 139, 250, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx - phobosOrbitR, cy, 14, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (pErrFull <= 0.015 && dErrFull <= 0.03) {
+        ctx.strokeStyle = "rgba(167, 139, 250, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx + phobosOrbitR, cy, 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // --- 10. 月間七曜表（カレンダー）描画 ---
+    function buildMonthEvents(cal) {
+      const eventsByDay = Array.from({ length: cal.monthDays }, () => ({
+        terms30: [],
+        doubleNews: [],
+        doubleFulls: []
+      }));
+
+      const localOffsetSec = (state.eastLonDeg / 360) * SOL_SECONDS;
+      const monthStartMs = EPOCH_UNIX_MS + (cal.monthStartTotalSol * SOL_SECONDS - localOffsetSec) * 1000;
+      const monthEndMs = monthStartMs + cal.monthDays * SOL_MS;
+
+      let cursorMs = monthStartMs;
+      while (cursorMs < monthEndMs) {
+        const nextTerm = findNextMarsTerm30Ms(cursorMs, state.eastLonDeg);
+        if (nextTerm.crossingMs < monthEndMs) {
+          const dayIdx = Math.floor((nextTerm.crossingMs - monthStartMs) / SOL_MS);
+          if (dayIdx >= 0 && dayIdx < cal.monthDays) {
+            eventsByDay[dayIdx].terms30.push(nextTerm);
+          }
+          cursorMs = nextTerm.crossingMs + 60000;
+        } else {
+          break;
+        }
+      }
+
+      cursorMs = monthStartMs - 60000;
+      while (cursorMs < monthEndMs) {
+        const dnMs = findDoubleSyzygyMs(cursorMs, 0, "next");
+        if (dnMs < monthEndMs) {
+          if (dnMs >= monthStartMs) {
+            const dayIdx = Math.floor((dnMs - monthStartMs) / SOL_MS);
+            if (dayIdx >= 0 && dayIdx < cal.monthDays) {
+              eventsByDay[dayIdx].doubleNews.push(dnMs);
+            }
+          }
+          cursorMs = dnMs + 60000;
+        } else {
+          break;
+        }
+      }
+
+      cursorMs = monthStartMs - 60000;
+      while (cursorMs < monthEndMs) {
+        const dfMs = findDoubleSyzygyMs(cursorMs, 0.5, "next");
+        if (dfMs < monthEndMs) {
+          if (dfMs >= monthStartMs) {
+            const dayIdx = Math.floor((dfMs - monthStartMs) / SOL_MS);
+            if (dayIdx >= 0 && dayIdx < cal.monthDays) {
+              eventsByDay[dayIdx].doubleFulls.push(dfMs);
+            }
+          }
+          cursorMs = dfMs + 60000;
+        } else {
+          break;
+        }
+      }
+
+      return eventsByDay;
+    }
+
+    function renderMonthlyCalendar(cal, currentTotalSol, currentOffsetInSolMs) {
+      const cacheKey = `${cal.totalMonthIdx}_${state.eastLonDeg}`;
+      if (state.renderedMonthIdx !== cacheKey || !state.monthEventsCache) {
+        state.monthEventsCache = buildMonthEvents(cal);
+        state.renderedMonthIdx = cacheKey;
+      }
+
+      const monthStem = getGanzhiYoShuku(cal.totalMonthIdx);
+      const zqStr = cal.zhongqisInMonth.length > 0
+        ? `中気${cal.zhongqisInMonth.join("・")}`
+        : "無中気月";
+      document.getElementById("calMonthTitle").textContent =
+        `第${cal.ki}紀 ${cal.yearInKi}年 ${cal.monthName}（${cal.monthSizeLabel}・${cal.monthDays} Sol）`;
+      document.getElementById("calMonthGanzhi").textContent =
+        `月干支曜宿: ${monthStem.full}`;
+      document.getElementById("calMonthSub").textContent =
+        `通算月 #${cal.totalMonthIdx} ・ ${cal.isLeapYear ? `閏年(${cal.monthsInThisYear}ヶ月)` : `平年(${cal.monthsInThisYear}ヶ月)`} ・ [${zqStr}]${cal.isReducedMonth ? " ・ 【5紀3減 中の月】" : ""} ・ セルクリックでワープ`;
+
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      const firstDayWeekday = mod(cal.monthStartTotalSol, 7);
+      for (let i = 0; i < firstDayWeekday; i++) {
+        const empty = document.createElement("div");
+        empty.className = "min-h-[78px] sm:min-h-[90px] rounded-xl bg-slate-950/30 border border-slate-900/50";
+        grid.appendChild(empty);
+      }
+
+      const events = state.monthEventsCache;
+      const localOffsetSec = (state.eastLonDeg / 360) * SOL_SECONDS;
+
+      for (let d = 0; d < cal.monthDays; d++) {
+        const solNum = cal.monthStartTotalSol + d;
+        const isToday = solNum === currentTotalSol;
+        const gz = getGanzhiYoShuku(solNum);
+        const ev = events[d];
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className =
+          "min-h-[78px] sm:min-h-[90px] p-1.5 sm:p-2 rounded-xl text-left flex flex-col justify-between transition border relative group active:scale-95 " +
+          (isToday
+            ? "bg-orange-500/20 border-orange-400 shadow-lg shadow-orange-950/50"
+            : "bg-slate-900/70 hover:bg-slate-800/90 border-slate-800/90 hover:border-slate-600");
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex items-baseline justify-between w-full gap-1";
+
+        const dayLabel = document.createElement("span");
+        dayLabel.className =
+          "font-mono text-sm sm:text-base font-bold " +
+          (isToday
+            ? "text-orange-300"
+            : gz.weekdayIdx === 0
+            ? "text-red-300"
+            : gz.weekdayIdx === 6
+            ? "text-indigo-300"
+            : "text-slate-100");
+        dayLabel.textContent = d === 43 ? "43閏" : `${d}`;
+
+        const stemLabel = document.createElement("span");
+        stemLabel.className = "text-[10px] sm:text-[11px] font-serif text-slate-400 group-hover:text-slate-200";
+        stemLabel.textContent = `${gz.ganzhi}${gz.mansion}`;
+
+        topRow.appendChild(dayLabel);
+        topRow.appendChild(stemLabel);
+        cell.appendChild(topRow);
+
+        const badgeWrap = document.createElement("div");
+        badgeWrap.className = "flex flex-col gap-0.5 w-full mt-1";
+
+        for (const tObj of ev.terms30) {
+          const b = document.createElement("span");
+          if (tObj.isZhongqi) {
+            b.className = "px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 truncate";
+            b.textContent = `◆ ${tObj.termName}(中${tObj.zhongqiNum})`;
+          } else {
+            b.className = "px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-950/70 text-teal-300 border border-teal-700/50 truncate";
+            b.textContent = `◇ ${tObj.termName}`;
+          }
+          badgeWrap.appendChild(b);
+        }
+        if (ev.doubleNews.length > 0) {
+          const b = document.createElement("span");
+          b.className = "px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-500/25 text-violet-200 border border-violet-400/50 truncate";
+          b.textContent = "🌑 重朔";
+          badgeWrap.appendChild(b);
+        }
+        if (ev.doubleFulls.length > 0) {
+          const b = document.createElement("span");
+          b.className = "px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/50 truncate";
+          b.textContent = "🌕 重満";
+          badgeWrap.appendChild(b);
+        }
+
+        cell.appendChild(badgeWrap);
+
+        cell.addEventListener("click", () => {
+          const targetStartMs = EPOCH_UNIX_MS + (solNum * SOL_SECONDS - localOffsetSec) * 1000;
+          setSimTime(targetStartMs + currentOffsetInSolMs, `第${cal.ki}紀 ${cal.yearInKi}年 ${cal.monthName} ${d}日 へ移動`);
+        });
+
+        grid.appendChild(cell);
+      }
+    }
+
+    // --- 11. 無気時（閏時）リスト描画 ---
+    function renderLeapHourList(unixMs, eastLonDeg) {
+      const items = getSurroundingLeapHours(unixMs, eastLonDeg);
+      const curAmt = computeLeapAMT(unixMs, eastLonDeg);
+      const curCal = resolveCalendarFromTotalSol(curAmt.totalSol, eastLonDeg);
+
+      const listEl = document.getElementById("leapHourList");
+      listEl.innerHTML = "";
+
+      for (const item of items) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition border " +
+          (item.isCurrent
+            ? "bg-amber-500/20 border-amber-400 text-amber-200 font-bold"
+            : item.isPast
+            ? "bg-slate-900/40 hover:bg-slate-800/80 border-slate-800/60 text-slate-400"
+            : "bg-slate-900/80 hover:bg-slate-800 border-slate-800 text-slate-200");
+
+        let datePart = "";
+        if (item.cal.ki !== curCal.ki) {
+          datePart += `第${item.cal.ki}紀 `;
+        }
+        if (item.cal.ki !== curCal.ki || item.cal.yearInKi !== curCal.yearInKi) {
+          datePart += `${item.cal.yearInKi}年 `;
+        }
+        datePart += `${item.cal.monthName} ${item.cal.dayInMonth}日`;
+
+        const leftSpan = document.createElement("span");
+        leftSpan.className = "truncate";
+        leftSpan.innerHTML = `${item.isCurrent ? "⚡ " : ""}${datePart} <span class="text-amber-300 font-bold">${item.amt.hourStr}</span>`;
+
+        const rightSpan = document.createElement("span");
+        rightSpan.className = "text-[11px] text-slate-400 shrink-0";
+        rightSpan.textContent = `${formatJST(item.t0, false)} JST`;
+
+        btn.appendChild(leftSpan);
+        btn.appendChild(rightSpan);
+
+        btn.addEventListener("click", () => {
+          setSimTime(item.t0 + 1000, `無気時 (${datePart} ${item.amt.hourStr}) へワープ`);
+        });
+
+        listEl.appendChild(btn);
+      }
+    }
+
+    // --- 12. メインフレーム更新ループ ---
+    function renderFrame(forceFull = false) {
+      const now = performance.now();
+      if (state.isPlaying && !forceFull) {
+        const dt = now - state.lastPerfNow;
+        state.simUnixMs += dt * state.speed;
+      }
+      state.lastPerfNow = now;
+
+      const unixMs = state.simUnixMs;
+      const lon = state.eastLonDeg;
+
+      const amt = computeLeapAMT(unixMs, lon);
+      const astro = computeAstronomy(unixMs, lon);
+      const sat = computeSatellites(astro.meanSolFloat);
+      const cal = resolveCalendarFromTotalSol(amt.totalSol, lon);
+
+      const leapBadge = document.getElementById("headerLeapBadge");
+      if (amt.isLeapHour) {
+        leapBadge.classList.remove("hidden");
+        leapBadge.textContent = `⚡ ${amt.hourStr} (無気時稼働中)`;
+      } else {
+        leapBadge.classList.add("hidden");
+      }
+
+      const simModeBadge = document.getElementById("simModeBadge");
+      if (!state.isPlaying || state.speed !== 1 || Math.abs(unixMs - Date.now()) > 5000) {
+        simModeBadge.classList.remove("hidden");
+        simModeBadge.textContent = !state.isPlaying
+          ? "⏸ 一時停止中"
+          : state.speed !== 1
+          ? `⏩ ${state.speed}倍速シミュレーション`
+          : "🕰 タイムスリップ中";
+      } else {
+        simModeBadge.classList.add("hidden");
+      }
+
+      const mm = String(amt.minute).padStart(2, "0");
+      const ss = String(amt.second).padStart(2, "0");
+      const mmm = String(amt.ms).padStart(3, "0");
+
+      document.getElementById("mainClockDisplay").innerHTML =
+        `第${cal.ki}紀 ${cal.yearInKi}年 ${cal.monthName} ${cal.dayInMonth}日 ` +
+        `<span class="${amt.isLeapHour ? "text-amber-300" : "text-white"}">${amt.hourStr}</span> ` +
+        `${mm}分 ${ss}.${mmm}秒 <span class="text-orange-400 text-xl sm:text-2xl">AMT</span>`;
+
+      document.getElementById("mtcClockDisplay").textContent =
+        `（NASA時間・間延び秒 ${formatHoursHMS(astro.mtcHours, true)} MTC）`;
+      document.getElementById("jstClockDisplay").textContent =
+        `（日本標準時 ${formatJST(unixMs, true)} JST）`;
+
+      document.getElementById("telLs").textContent = `${astro.Ls.toFixed(4)}°`;
+      document.getElementById("telTerm").textContent = astro.isZhongqi30
+        ? `${astro.term30Name} [中気${astro.zhongqiNum}・${astro.term30Idx}/30]`
+        : `${astro.term30Name} [節気・${astro.term30Idx}/30]`;
+
+      const eotMin = astro.eotHours * 60;
+      const eotSign = eotMin >= 0 ? "+" : "";
+      document.getElementById("telEot").textContent = `${eotSign}${eotMin.toFixed(2)}m`;
+      document.getElementById("telEotDeg").textContent = `${eotSign}${astro.eotDeg.toFixed(3)}°`;
+      document.getElementById("telLast").textContent = formatHoursHMS(astro.lastHours, false);
+      document.getElementById("telMtc").textContent = `MTC ${formatHoursHMS(astro.mtcHours, false)}`;
+      document.getElementById("telApsides").textContent = `遠${astro.aphelionLs.toFixed(1)}° / 近${astro.perihelionLs.toFixed(1)}°`;
+      document.getElementById("telJd").textContent = `JD ${astro.jdTt.toFixed(4)}`;
+      document.getElementById("telContSolar").textContent = `${astro.continuousSolarHours.toFixed(3)} h`;
+      document.getElementById("telOmega").textContent = `${astro.omegaInst.toFixed(4)} °/Sol`;
+
+      document.getElementById("phobosReadout").textContent =
+        `Ф 月齢: ${sat.phobosAge.toFixed(4)} Sol (輝面 ${sat.phobosIllum.toFixed(1)}%)`;
+      document.getElementById("deimosReadout").textContent =
+        `Д 月齢: ${sat.deimosAge.toFixed(4)} Sol (輝面 ${sat.deimosIllum.toFixed(1)}%)`;
+
+      document.getElementById("prevPhobosNewBtn").textContent = `◀ 前Ф朔 -${sat.prevPhobosNewDelta.toFixed(2)}`;
+      document.getElementById("nextPhobosNewBtn").textContent = `次Ф朔 +${sat.nextPhobosNewDelta.toFixed(2)} ▶`;
+      document.getElementById("prevPhobosFullBtn").textContent = `◀ 前満Ф -${sat.prevPhobosFullDelta.toFixed(2)}`;
+      document.getElementById("nextPhobosFullBtn").textContent = `次満Ф +${sat.nextPhobosFullDelta.toFixed(2)} ▶`;
+      document.getElementById("prevDeimosNewBtn").textContent = `◀ 前Д朔 -${sat.prevDeimosNewDelta.toFixed(2)}`;
+      document.getElementById("nextDeimosNewBtn").textContent = `次Д朔 +${sat.nextDeimosNewDelta.toFixed(2)} ▶`;
+      document.getElementById("prevDeimosFullBtn").textContent = `◀ 前満Д -${sat.prevDeimosFullDelta.toFixed(2)}`;
+      document.getElementById("nextDeimosFullBtn").textContent = `次満Д +${sat.nextDeimosFullDelta.toFixed(2)} ▶`;
+
+      drawSyzygyCanvas(sat, astro);
+
+      const hourKey = `${amt.hCur}_${lon}`;
+      if (forceFull || state.lastHourKey !== hourKey) {
+        state.lastHourKey = hourKey;
+
+        const yearGz = getGanzhiYoShuku(cal.totalYearIdx);
+        const monthGz = getGanzhiYoShuku(cal.totalMonthIdx);
+        const solGz = getGanzhiYoShuku(amt.totalSol);
+        const hourGz = getGanzhiYoShuku(amt.totalHourIdx);
+
+        document.getElementById("tierYearIdx").textContent = `#${cal.totalYearIdx}`;
+        document.getElementById("tierYearStem").textContent = yearGz.full;
+        document.getElementById("tierYearNote").textContent =
+          `${cal.isLeapYear ? `閏年(${cal.monthsInThisYear}ヶ月)` : `平年(${cal.monthsInThisYear}ヶ月)`} ・ 第${cal.ki + 1}紀まであと${cal.yearsLeftInKi}年 / 紀末まで ${cal.daysLeftInKi.toLocaleString()} 日`;
+
+        document.getElementById("tierMonthIdx").textContent = `#${cal.totalMonthIdx}`;
+        document.getElementById("tierMonthStem").textContent = monthGz.full;
+        document.getElementById("tierMonthNote").textContent =
+          `${cal.monthSizeLabel} (${cal.monthDays} Sol) ・ 202周期 #${mod(cal.totalMonthIdx, MONTHS_PER_BASE_CYCLE)}`;
+
+        document.getElementById("tierSolIdx").textContent = `#${amt.totalSol}`;
+        document.getElementById("tierSolStem").textContent = solGz.full;
+        document.getElementById("tierSolNote").textContent =
+          `月内 ${cal.dayInMonth}日目 / ${cal.monthDays}日`;
+
+        document.getElementById("tierHourIdx").textContent = `#${amt.totalHourIdx}`;
+        document.getElementById("tierHourStem").textContent = hourGz.full;
+
+        if (amt.isLeapHour) {
+          document.getElementById("tierHourNote").textContent = "無気時 (視太陽時境界通過なし)";
+          document.getElementById("heroCrossingInfo").textContent = "無気時 (境界通過なし)";
+        } else {
+          const sh = amt.curFrame.crossedSolarHourMod24;
+          const landmark = SOLAR_LANDMARK_NAMES[sh] || `視太陽${String(sh).padStart(2, "0")}時`;
+          const crossJst = formatJST(amt.curFrame.crossingMs, false).slice(11);
+          document.getElementById("tierHourNote").textContent = `有気時 ・ ${landmark}交点 (${crossJst} JST)`;
+          document.getElementById("heroCrossingInfo").textContent = `${landmark} (${crossJst} JST)`;
+        }
+
+        const nextTermInfo = findNextMarsTerm30Ms(unixMs, lon);
+        document.getElementById("heroSolarTerm").textContent = astro.isZhongqi30
+          ? `${astro.term30Name}[中${astro.zhongqiNum}] (Ls ${astro.Ls.toFixed(2)}°)`
+          : `${astro.term30Name}[節] (Ls ${astro.Ls.toFixed(2)}°)`;
+        document.getElementById("heroNextTerm").textContent =
+          `${nextTermInfo.termName}${nextTermInfo.isZhongqi ? `[中${nextTermInfo.zhongqiNum}]` : ""} まで ${nextTermInfo.remSols.toFixed(2)} Sol`;
+        document.getElementById("heroEarthTerm").textContent =
+          `${astro.earthTerm24Name} (${astro.earthTerm24Idx}/24)`;
+        document.getElementById("telNextTermName").textContent =
+          `${nextTermInfo.termName} (${nextTermInfo.targetDeg}°)`;
+        document.getElementById("telNextTermRem").textContent = `あと ${nextTermInfo.remSols.toFixed(3)} Sol`;
+
+        document.getElementById("telMonthTypeBadge").textContent = `${cal.monthSizeLabel} (${cal.monthDays} Sol)`;
+        const prevDnMs = findDoubleSyzygyMs(unixMs, 0, "prev");
+        const nextDnMs = findDoubleSyzygyMs(unixMs, 0, "next");
+        const prevDfMs = findDoubleSyzygyMs(unixMs, 0.5, "prev");
+        const nextDfMs = findDoubleSyzygyMs(unixMs, 0.5, "next");
+        const prevDnRem = (unixMs - prevDnMs) / SOL_MS;
+        const dnRem = (nextDnMs - unixMs) / SOL_MS;
+        const prevDfRem = (unixMs - prevDfMs) / SOL_MS;
+        const dfRem = (nextDfMs - unixMs) / SOL_MS;
+
+        document.getElementById("telNextDoubleNew").textContent = `あと ${dnRem.toFixed(2)} Sol`;
+        document.getElementById("telNextDoubleFull").textContent = `あと ${dfRem.toFixed(2)} Sol`;
+
+        document.getElementById("prevDoubleNewBtn").textContent = `◀ 前重朔 -${prevDnRem.toFixed(1)}`;
+        document.getElementById("nextDoubleNewBtn").textContent = `次重朔 +${dnRem.toFixed(1)} ▶`;
+        document.getElementById("prevDoubleFullBtn").textContent = `◀ 前重満 -${prevDfRem.toFixed(1)}`;
+        document.getElementById("nextDoubleFullBtn").textContent = `次重満 +${dfRem.toFixed(1)} ▶`;
+
+        renderLeapHourList(unixMs, lon);
+      }
+
+      const solKey = `${amt.totalSol}_${cal.totalMonthIdx}_${lon}`;
+      if (forceFull || state.lastSolKey !== solKey) {
+        state.lastSolKey = solKey;
+        const currentOffsetInSolMs = unixMs - amt.solStartMs;
+        renderMonthlyCalendar(cal, amt.totalSol, currentOffsetInSolMs);
+        updateJstInputField();
+      }
+    }
+
+    // --- 13. イベントリスナー設定 ---
+    function initEventListeners() {
+      const updatePlayButton = () => {
+        const btn = document.getElementById("btnTogglePlay");
+        if (state.isPlaying) {
+          btn.textContent = "⏸ 停止";
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-600/20 hover:bg-orange-600/30 text-orange-300 border border-orange-500/40 transition active:scale-95 min-w-[74px]";
+        } else {
+          btn.textContent = "▶ 再開";
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 transition active:scale-95 min-w-[74px]";
+        }
+      };
+
+      const updateSpeedButtons = () => {
+        document.querySelectorAll(".speed-btn").forEach((btn) => {
+          const sp = Number(btn.dataset.speed);
+          if (sp === state.speed) {
+            btn.className = "speed-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-orange-600 text-white transition";
+          } else {
+            btn.className = "speed-btn px-2.5 py-1 rounded-md text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 transition";
+          }
+        });
+      };
+
+      document.getElementById("btnResetNow").addEventListener("click", () => {
+        state.isPlaying = true;
+        state.speed = 1;
+        updateSpeedButtons();
+        updatePlayButton();
+        setSimTime(Date.now(), "現在時刻へ同期しました");
+      });
+
+      document.getElementById("btnTogglePlay").addEventListener("click", () => {
+        state.isPlaying = !state.isPlaying;
+        state.lastPerfNow = performance.now();
+        updatePlayButton();
+        renderFrame(true);
+      });
+
+      document.querySelectorAll(".speed-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.speed = Number(btn.dataset.speed);
+          if (!state.isPlaying) {
+            state.isPlaying = true;
+            updatePlayButton();
+          }
+          state.lastPerfNow = performance.now();
+          updateSpeedButtons();
+          showToast(`シミュレーション速度: ×${state.speed}`);
+        });
+      });
+
+      document.getElementById("siteSelect").addEventListener("change", (e) => {
+        const opt = e.target.options[e.target.selectedIndex];
+        state.eastLonDeg = parseFloat(e.target.value);
+        state.siteName = opt.text.split(" (")[0];
+        document.getElementById("siteBadge").textContent = `観測火点: ${state.siteName} (${state.eastLonDeg.toFixed(1)}°)`;
+        document.getElementById("siteCoordLabel").textContent = `東経 ${state.eastLonDeg.toFixed(1)}°`;
+        state.renderedMonthIdx = null;
+        setSimTime(state.simUnixMs, `観測火点を「${state.siteName}」に変更`);
+      });
+
+      document.getElementById("btnJumpJst").addEventListener("click", () => {
+        const val = document.getElementById("jstInput").value;
+        if (!val) return;
+        const parsedUtcMs = Date.parse(val + "+09:00");
+        if (!Number.isNaN(parsedUtcMs)) {
+          setSimTime(parsedUtcMs, `JST ${val.replace("T", " ")} へジャンプ`);
+        }
+      });
+
+      document.getElementById("btnJumpEpoch").addEventListener("click", () => {
+        setSimTime(EPOCH_UNIX_MS + 1000, "上元（第0紀 0年 0月 0日）へワープ");
+      });
+
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const step = btn.dataset.step;
+          const dir = Number(btn.dataset.dir);
+          const lon = state.eastLonDeg;
+          const amt = computeLeapAMT(state.simUnixMs, lon);
+          const cal = resolveCalendarFromTotalSol(amt.totalSol, lon);
+          const offsetInSolMs = state.simUnixMs - amt.solStartMs;
+          const localOffsetSec = (lon / 360) * SOL_SECONDS;
+
+          if (step === "hour") {
+            setSimTime(state.simUnixMs + dir * 3600000);
+          } else if (step === "sol") {
+            setSimTime(state.simUnixMs + dir * SOL_MS);
+          } else if (step === "month") {
+            const targetMonth = getMonthRecordByIdx(cal.totalMonthIdx + dir);
+            const targetDay = Math.min(cal.dayInMonth, targetMonth.monthDays - 1);
+            const targetSol = targetMonth.monthStartTotalSol + targetDay;
+            const targetStartMs = EPOCH_UNIX_MS + (targetSol * SOL_SECONDS - localOffsetSec) * 1000;
+            setSimTime(targetStartMs + offsetInSolMs);
+          } else if (step === "year") {
+            const targetYearStruct = buildMarsYearStructure(cal.totalYearIdx + dir, lon);
+            const targetIdxInYear = Math.min(cal.monthInYearIdx, targetYearStruct.monthCount - 1);
+            const targetMonth = targetYearStruct.months[targetIdxInYear];
+            const targetDay = Math.min(cal.dayInMonth, targetMonth.monthDays - 1);
+            const targetSol = targetMonth.monthStartTotalSol + targetDay;
+            const targetStartMs = EPOCH_UNIX_MS + (targetSol * SOL_SECONDS - localOffsetSec) * 1000;
+            setSimTime(targetStartMs + offsetInSolMs);
+          }
+        });
+      });
+
+      document.getElementById("btnPrevLeapHour").addEventListener("click", () => {
+        const ms = findAdjacentLeapHourMs(state.simUnixMs, state.eastLonDeg, "prev");
+        setSimTime(ms, "直前の無気時（閏時）へワープ");
+      });
+      document.getElementById("btnNextLeapHour").addEventListener("click", () => {
+        const ms = findAdjacentLeapHourMs(state.simUnixMs, state.eastLonDeg, "next");
+        setSimTime(ms, "次の無気時（閏時）へワープ");
+      });
+
+      document.querySelectorAll(".warp-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const type = btn.dataset.warp;
+          const cur = state.simUnixMs;
+          let targetMs = cur;
+          let label = "";
+
+          if (type === "phobos-new-prev") {
+            targetMs = findSingleSatelliteEventMs(cur, PHOBOS_SYNODIC_SOL, 0, "prev");
+            label = "前のフォボス朔 (Ф New) へワープ";
+          } else if (type === "phobos-new-next") {
+            targetMs = findSingleSatelliteEventMs(cur, PHOBOS_SYNODIC_SOL, 0, "next");
+            label = "次のフォボス朔 (Ф New) へワープ";
+          } else if (type === "phobos-full-prev") {
+            targetMs = findSingleSatelliteEventMs(cur, PHOBOS_SYNODIC_SOL, 0.5, "prev");
+            label = "前のフォボス満月 (Ф Full) へワープ";
+          } else if (type === "phobos-full-next") {
+            targetMs = findSingleSatelliteEventMs(cur, PHOBOS_SYNODIC_SOL, 0.5, "next");
+            label = "次のフォボス満月 (Ф Full) へワープ";
+          } else if (type === "deimos-new-prev") {
+            targetMs = findSingleSatelliteEventMs(cur, DEIMOS_SYNODIC_SOL, 0, "prev");
+            label = "前のダイモス朔 (Д New) へワープ";
+          } else if (type === "deimos-new-next") {
+            targetMs = findSingleSatelliteEventMs(cur, DEIMOS_SYNODIC_SOL, 0, "next");
+            label = "次のダイモス朔 (Д New) へワープ";
+          } else if (type === "deimos-full-prev") {
+            targetMs = findSingleSatelliteEventMs(cur, DEIMOS_SYNODIC_SOL, 0.5, "prev");
+            label = "前のダイモス満月 (Д Full) へワープ";
+          } else if (type === "deimos-full-next") {
+            targetMs = findSingleSatelliteEventMs(cur, DEIMOS_SYNODIC_SOL, 0.5, "next");
+            label = "次のダイモス満月 (Д Full) へワープ";
+          } else if (type === "double-new-prev") {
+            targetMs = findDoubleSyzygyMs(cur, 0, "prev");
+            label = "前の真の重朔 (二重新月) へワープ";
+          } else if (type === "double-new-next") {
+            targetMs = findDoubleSyzygyMs(cur, 0, "next");
+            label = "次の真の重朔 (二重新月) へワープ";
+          } else if (type === "double-full-prev") {
+            targetMs = findDoubleSyzygyMs(cur, 0.5, "prev");
+            label = "前の真の重満 (二重満月) へワープ";
+          } else if (type === "double-full-next") {
+            targetMs = findDoubleSyzygyMs(cur, 0.5, "next");
+            label = "次の真の重満 (二重満月) へワープ";
+          }
+
+          setSimTime(targetMs, label);
+        });
+      });
+
+      const shiftCalendarMonth = (dir) => {
+        const lon = state.eastLonDeg;
+        const amt = computeLeapAMT(state.simUnixMs, lon);
+        const cal = resolveCalendarFromTotalSol(amt.totalSol, lon);
+        const offsetInSolMs = state.simUnixMs - amt.solStartMs;
+        const localOffsetSec = (lon / 360) * SOL_SECONDS;
+
+        const targetMonth = getMonthRecordByIdx(cal.totalMonthIdx + dir);
+        const targetDay = Math.min(cal.dayInMonth, targetMonth.monthDays - 1);
+        const targetSol = targetMonth.monthStartTotalSol + targetDay;
+        const targetStartMs = EPOCH_UNIX_MS + (targetSol * SOL_SECONDS - localOffsetSec) * 1000;
+        setSimTime(targetStartMs + offsetInSolMs);
+      };
+
+      document.getElementById("btnCalPrevMonth").addEventListener("click", () => shiftCalendarMonth(-1));
+      document.getElementById("btnCalNextMonth").addEventListener("click", () => shiftCalendarMonth(1));
+    }
+
+    // --- 14. 起動エントリーポイント ---
+    window.onload = function () {
+      resizeCanvas();
+      initEventListeners();
+      updateJstInputField();
+      renderFrame(true);
+
+      function animationLoop() {
+        renderFrame(false);
+        requestAnimationFrame(animationLoop);
+      }
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>
