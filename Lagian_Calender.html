@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>石氏火星曆 新暦 — 重朔定朔・十九中気置閏</title>
+<style>
+*{box-sizing:border-box}
+body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
+header{position:sticky;top:0;z-index:40;background:rgba(15,20,32,.9);backdrop-filter:blur(12px);border-bottom:1px solid #1e293b;padding:.8em 1.2em;display:flex;flex-wrap:wrap;gap:1em;align-items:center;justify-content:space-between}
+h1{font-size:1.15em;margin:0;color:#f1f5f9} h1 span{color:#fb923c;font-size:.8em;font-weight:normal}
+.sub{font-size:.72em;color:#94a3b8}
+main{max-width:80rem;margin:0 auto;padding:1.2em;display:grid;gap:1.2em}
+.card{background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:1.2em;box-shadow:0 10px 30px -10px rgba(0,0,0,.65)}
+.card{scroll-margin-top:calc(var(--headerH,4.5em) + 8.5em)}.card h2{font-size:1em;margin:.1em 0 .9em;color:#f1f5f9;border-left:3px solid #ea580c;padding-left:.55em;letter-spacing:.02em}.card h3{font-size:.85em;margin:1.1em 0 .45em;color:#fdba74;letter-spacing:.06em}.card p{margin:.45em 0}.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:.15em 1.4em;margin:.5em 0}.metaGrid p{margin:.15em 0}.subClock{color:#cbd5e1;font-size:.92em}.subClock b{color:#f1f5f9;font-weight:600}.ctlGroup{border:1px solid rgba(148,163,184,.14);border-radius:.8em;padding:.7em .8em;background:rgba(2,6,23,.35)}.ctlGroup>h3{margin:0 0 .5em}.ctlGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:.8em}.ctlRow{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}.ctlRow label{display:inline-flex;align-items:center;gap:.4em;font-size:.88em;color:#cbd5e1}#status{min-height:1.7em;margin-top:.6em}#cal{overflow-x:auto}#cal table{min-width:40rem}#cal td{vertical-align:top;height:4.2em}#cal td small{color:#94a3b8;font-size:.72em}.tier .note{line-height:1.5}#legacyDetail{margin-top:1em;border-top:1px solid rgba(148,163,184,.18);padding-top:.8em}#legacyDetail>h3:first-child{margin-top:0}.kpi span{display:block;line-height:1.5}.kpi b{margin:.1em 0}details.card>summary{padding:.1em 0}details.card[open]>summary{margin-bottom:.7em}
+.big{font-size:clamp(1.5em,4vw,2.6em);font-weight:700;font-family:ui-monospace,monospace;color:#fff;line-height:1.25}
+.mainHead{display:block;width:100%;margin-top:.55em}
+/* メイン時計行: 日付・時刻と火点名・帯のみ（太陽時角・経度緯度は四階層見出し行） */
+/* 火点表示が折り返して下の行に来ても上の日付・時刻行にくっつかないよう、行間を広めに取る */
+.clockGroup{display:flex;flex-wrap:wrap;align-items:center;gap:.85em 1.2em;width:100%}
+.clockGroup .big{font-size:clamp(1.15em,2.9vw,2.3em);white-space:nowrap}
+.dateTime{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1em .7em;min-width:0}
+.mainSiteLine{margin:.3em 0 .1em;line-height:1.5}
+/* フロー: 2段組。上段=時刻操作（ワープボタン）、下段=状態バッジ・紀年月日時刻・火点。重要情報は本体と被らせてよい */
+#stickyClock{position:fixed;top:calc(var(--headerH,4.5em) + .5em);left:50%;transform:translate(-50%,-160%);width:min(80rem,calc(100% - 1.4em));z-index:39;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:.35em;font-size:clamp(.95em,2.2vw,1.2em);font-weight:700;color:#fff;line-height:1.35;background:rgba(15,20,32,.94);backdrop-filter:blur(12px);border:1px solid rgba(251,146,60,.45);border-radius:.8em;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);padding:.45em .85em;opacity:0;visibility:hidden;pointer-events:none;transition:transform .18s ease,opacity .18s ease,visibility .18s}
+#stickyClock.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
+.flowInfo{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .8em;min-width:0}
+.flowState{flex:0 0 auto;font-size:.78em;font-weight:700;color:#fff;background:rgba(234,88,12,.38);border:1.5px solid #fb923c;border-left:6px solid #fb923c;border-radius:.35em;padding:.18em .85em .18em .65em;white-space:nowrap;cursor:default;user-select:none}
+.flowState.sim{background:rgba(139,92,246,.38);border-color:#c4b5fd;border-left-color:#c4b5fd}
+.flowDateTime{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:.1em .65em;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stickyDate{color:#e2e8f0}
+.flowTime{color:#fff}
+#stickyLeap{color:#facc15}
+#stickySite{font-size:.78em;font-weight:700;color:#fdba74;white-space:nowrap}
+#stickyCoord{margin-left:auto;flex:0 0 auto;font-size:.72em;font-weight:400;color:#94a3b8;font-family:ui-monospace,monospace;white-space:nowrap}
+/* 時刻操作: フロー上段にまとめ、狭い画面では横スクロール */
+.flowControls{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.3em;font-size:.72em;font-weight:400;padding-bottom:.35em;border-bottom:1px solid rgba(100,116,139,.28)}
+.flowControls button{margin:0;min-height:36px;padding:.32em .7em;white-space:nowrap;flex:0 0 auto;font-size:1em}
+.flowControls select,.flowControls input{padding:.32em .45em;white-space:nowrap;flex:0 0 auto;font-size:1em}
+.flowControls input[type="datetime-local"]{min-width:11.5em}
+.flowSubClock{flex:0 0 auto;white-space:nowrap;color:#718096;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:.95em;padding:0 .2em}
+@media(max-width:900px){.flowControls{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.35em;scrollbar-width:thin}}
+.mainSite{color:#fdba74;font-weight:700;font-size:1.08em;margin:.35em 0 .25em;white-space:nowrap}
+button{cursor:pointer;pointer-events:auto;position:relative;z-index:1;touch-action:manipulation;min-height:44px;-webkit-tap-highlight-color:rgba(251,146,60,.4);background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:.55em;padding:.55em .9em;font-size:.85em;margin:.2em;transition:background .15s,transform .05s}
+button:hover{background:#334155} button:active{transform:scale(.96)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fb923c;outline-offset:2px}
+#warps button.warpPhi{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.45);color:#fde047}
+#warps button.warpPhi:hover{background:rgba(250,204,21,.25)}
+#warps button.warpDel{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.45);color:#67e8f9}
+#warps button.warpDel:hover{background:rgba(34,211,238,.25)}
+#warps button.warpDouble{background:rgba(203,178,234,.18);border-color:rgba(216,199,242,.65);color:#e3d5f7;font-weight:700}
+#warps button.warpDouble:hover{background:rgba(203,178,234,.32)}
+#warps{display:grid;grid-template-columns:repeat(4,1fr);gap:.3em;margin-top:.6em}
+#warps button{margin:0;padding:.55em .2em;white-space:nowrap}
+#warps .warpDiff{font-variant-numeric:tabular-nums;opacity:.92}
+#satInfo .satPhi{color:#fde047}
+#satInfo .satDel{color:#67e8f9}
+.warpCaption{font-size:.9em;color:#f1f5f9;margin:.9em 0 0;font-weight:600}
+.leapRow{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}
+.leapRow button{margin:0}
+/* カスタム相対ワープ: ±・幾つ・単位・前後を一続きのセグメントに纏める（色は翡翠） */
+.customWarp{display:inline-flex;flex-wrap:nowrap;align-items:stretch;gap:0;max-width:100%;overflow-x:auto;padding:.25em;border:1px solid rgba(45,212,191,.55);border-radius:.85em;background:linear-gradient(135deg,rgba(13,148,136,.22),rgba(8,145,178,.16));box-shadow:inset 0 0 0 1px rgba(153,246,228,.08),0 4px 14px -8px rgba(45,212,191,.65);scrollbar-width:thin}
+.customWarp select,.customWarp button{flex:0 0 auto;margin:0;min-height:44px;border:1px solid rgba(45,212,191,.45);border-radius:0;background:rgba(4,47,46,.72);color:#ccfbf1;font-weight:700}
+.customWarp select{padding:.5em .55em}
+.customWarp button{padding:.55em .85em;white-space:nowrap}
+.customWarp>*+*{border-left:none}
+.customWarp>*:first-child{border-radius:.6em 0 0 .6em}
+.customWarp>*:last-child{border-radius:0 .6em .6em 0}
+.customWarp select:hover,.customWarp button:hover{background:rgba(13,148,136,.42);color:#f0fdfa}
+.customWarp button:active{background:rgba(20,184,166,.55)}
+.customWarp select:focus-visible,.customWarp button:focus-visible{outline:2px solid #5eead4;outline-offset:-2px;z-index:2}
+#steps{display:contents}
+.controls{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.eraWarp{display:flex;flex-wrap:wrap;gap:.45em;align-items:center;margin-top:.7em;padding-top:.7em;border-top:1px solid #1e293b}
+.eraWarp input{width:6.5em}
+.eraWarp .warpLabel{font-weight:700;color:#fdba74}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #1e293b;padding:.45em;text-align:center;min-width:2.6em}
+th{color:#94a3b8;font-size:.8em}
+td.today{background:rgba(234,88,12,.35)}
+td.selected{box-shadow:inset 0 0 0 3px #fb923c;background:rgba(234,88,12,.5);font-weight:700}
+td[data-day]:focus-visible{outline:2px solid #fb923c;outline-offset:-2px}
+td.syzygy{outline:2px solid #facc15;outline-offset:-2px}
+td[data-day]{cursor:pointer} td[data-day]:hover{background:#1e293b}
+.calMark{display:block;font-size:.74em;line-height:1.35;margin-top:.15em;white-space:nowrap}
+.calTime{font-family:ui-monospace,monospace;color:#fdba74}
+select,input{background:#0d111a;color:#e2e8f0;border:1px solid #334155;border-radius:.5em;padding:.5em}
+.note{font-size:.85em;color:#94a3b8;line-height:1.7}
+#leapList ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.3em}
+#leapList button.pastLeap{opacity:.55}
+.canvasWrap{position:relative;width:100%;height:18em;border-radius:.75em;background:#05070c;border:1px solid rgba(148,163,184,.2);overflow:hidden;margin-top:.6em}
+.canvasWrap canvas{display:block;width:100%;height:100%;pointer-events:none}
+.canvasOverlay{position:absolute;bottom:.6em;left:.8em;right:.8em;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5em;font-size:.72em;font-family:ui-monospace,monospace;color:#cbd5e1;pointer-events:none;background:rgba(2,6,23,.7);padding:.35em .7em;border-radius:.6em;border:1px solid rgba(148,163,184,.25)}
+.orbitWrap{position:relative;width:100%;border-radius:.75em;background:#05070c;border:1px solid rgba(148,163,184,.2);overflow:hidden}
+.orbitWrap canvas{display:block;width:100%;height:auto;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.orbitPopup{position:absolute;z-index:5;pointer-events:none;max-width:88%;padding:.45em .7em;border-radius:.6em;background:rgba(2,6,23,.92);border:1px solid rgba(251,146,60,.65);color:#ffedd5;font-size:.85em;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transition:opacity .12s}
+.orbitPopup.show{opacity:1}
+.orbitLists{margin-top:.6em;border:1px solid rgba(100,116,139,.22);border-radius:.7em;padding:.5em .6em;background:rgba(2,6,23,.35)}
+.orbitGrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:.1em .7em;font-size:.78em;line-height:1.5;color:#93a5bb}
+.orbitGrid.chuki{margin-top:.35em;padding-top:.35em;border-top:1px solid rgba(216,199,242,.18)}
+.orbitGrid li{display:flex;justify-content:flex-start;gap:0;white-space:nowrap;min-width:0}
+.orbitGrid li b{font-weight:600;color:#fde68a;flex:0 0 2.9em}
+.orbitGrid.chuki li b{color:#d8c7f2}
+.orbitGrid li span{font-family:ui-monospace,monospace;font-size:.92em;white-space:pre;text-align:left}
+.orbitGrid li.active,.orbitGrid li.active b,.orbitGrid li.active span{color:#4ade80;font-weight:800}
+@media(max-width:640px){.orbitGrid{grid-template-columns:repeat(2,1fr)}}
+.figGrid{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;align-items:start;margin-top:.8em}
+.figPanel{margin:0;min-width:0}
+.figPanel figcaption{font-size:.9em;color:#f1f5f9;margin-bottom:.5em;font-weight:600}
+.figPanel .canvasWrap{height:100%;min-height:20em;margin-top:0}
+@media(max-width:900px){.figGrid{grid-template-columns:1fr}}
+.tierGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:.8em}.tier{border:1px solid #1e293b;border-radius:.8em;padding:.8em;background:rgba(2,6,23,.45)}.tier b{font-size:1.15em;color:#fdba74}.badge{display:inline-block;border:1px solid #334155;border-radius:999px;padding:.15em .7em;margin:.15em;font-size:.8em}.telGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.6em}.telGrid div{border:1px solid #1e293b;border-radius:.7em;padding:.6em;background:rgba(2,6,23,.4)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:1.2em}
+.siteGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.7em}
+@media(max-width:760px){.siteGrid{grid-template-columns:repeat(2,1fr)}}
+.siteTime{margin:0;text-align:left;line-height:1.45;background:rgba(2,6,23,.45)}
+.siteTime .siteName{display:block;font-weight:700;color:#f1f5f9}
+.siteTime .siteAmt{display:block;font-family:ui-monospace,monospace;font-size:1.05em;color:#fdba74}
+.siteTime .siteMeta{display:block;font-size:.78em;color:#94a3b8}
+.siteTime.active{border-color:#fb923c;background:rgba(234,88,12,.22);box-shadow:inset 0 0 0 1px rgba(251,146,60,.55)}
+.siteSelectCell{grid-column:span 2;display:flex;flex-wrap:wrap;align-items:center;gap:.5em .7em;border:1px solid rgba(251,146,60,.55);border-radius:.8em;padding:.8em;background:rgba(234,88,12,.14)}
+.siteSelectCell .siteSelectTitle{font-weight:800;color:#fdba74}
+.siteSelectCell select{flex:1;min-width:9em}
+.siteSelectCell label{display:flex;align-items:center;gap:.45em;color:#93a5bb;font-size:.85em}
+.siteSelectCell input{width:6.5em;min-width:0}
+@media(max-width:640px){.siteSelectCell{grid-column:span 1}}
+
+nav.toc{display:flex;flex-wrap:wrap;gap:.4em}nav.toc a{color:#fdba74;text-decoration:none;border:1px solid #334155;border-radius:999px;padding:.35em .8em;font-size:.82em;background:rgba(2,6,23,.45)}nav.toc a:hover{background:#1e293b}
+.progress{height:.55em;background:#1e293b;border-radius:999px;overflow:hidden;margin:.35em 0 .7em}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#ea580c,#facc15);border-radius:999px}
+.kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:.7em;margin-top:.8em}.kpi{border:1px solid #1e293b;border-radius:.8em;padding:.7em;background:rgba(2,6,23,.45)}.kpi b{display:block;font-size:1.05em;color:#fdba74}.kpi span{font-size:.78em;color:#94a3b8}.kpi span.nextSol{color:#fb923c;font-weight:700}
+details.card>summary{cursor:pointer;font-weight:700;color:#f1f5f9}details.card>summary:hover{color:#fdba74}
+@media print{header{position:static}#stickyClock{display:none!important}button,nav.toc{display:none!important}body{background:#fff;color:#111}.card{box-shadow:none;border-color:#ccc;background:#fff}}
+@media(max-width:640px){main{padding:.7em}.card{padding:.9em}td,th{min-width:2em;padding:.3em;font-size:.85em}#warps button{font-size:.72em;padding:.55em .05em}.clockGroup{gap:.7em .6em}.clockGroup .big{font-size:clamp(.95em,4.2vw,1.3em)}.mainSiteLine .mainSite{font-size:.85em;white-space:normal}.siteCoord{padding:.08em .45em}.tierHead .hourAngleEllipse{padding:.15em .9em}}
+
+/* 視覚階層: 状態・四階層・日付時刻・次回イベントを主、注記・座標・テレメトリを従にする */
+body{color:#c3cedd}
+header .sub{color:#7e8da1;font-size:.68em}
+nav.toc a{color:#aebbd0;border-color:rgba(100,116,139,.45)}
+nav.toc a:hover{color:#fdba74}
+.card{background:rgba(13,18,29,.78);border-color:rgba(100,116,139,.16)}
+#mainCard{background:rgba(15,20,32,.92);border-color:rgba(251,146,60,.28);padding:1.35em}
+.card h2{color:#dbe4f0;font-size:.98em}
+.card h3{color:#9fb0c3}
+.note{color:#8b9bb0;font-size:.82em}
+#tierTop{margin-bottom:.35em}
+.tierHead{display:flex;flex-wrap:wrap;align-items:center;gap:.45em .7em;margin:0 0 .75em!important}
+.tierHead .badge{margin:0;color:#fff;background:rgba(234,88,12,.34);border:1.5px solid #fb923c;padding:.26em .95em;font-size:.88em;font-weight:800;letter-spacing:.04em}
+.tierHead .badge.sim{background:rgba(139,92,246,.34);border-color:#c4b5fd}
+.tierHead .hourAngleEllipse{display:inline-flex;align-items:center;gap:.45em;border:1px solid #475569;border-radius:50%/999px;padding:.2em 1em;color:#8fa0b5;font-size:.78em;font-weight:400;line-height:1.45;white-space:nowrap}
+.tierHead .haLabel{color:#718096;letter-spacing:.08em}
+.tierHead #mainHourAngle{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#a8b6c8;font-weight:500}
+.tierHead .siteCoord{color:#7e8da1;font-family:ui-monospace,monospace;font-size:.78em;font-weight:400;white-space:nowrap}
+.tier{border-color:rgba(251,146,60,.18);background:rgba(2,6,23,.52);padding:.85em .9em}
+.tier .note{color:#8494a9;font-size:.78em}
+.tier b{display:block;margin:.14em 0;color:#fff;font-size:1.38em;letter-spacing:.05em;line-height:1.3}
+.mainHead{margin-top:1em;padding-top:.95em;border-top:1px solid rgba(100,116,139,.2)}
+.clockGroup .big{color:#fff;font-weight:800;font-variant-numeric:tabular-nums}
+.mainSite{color:#f0a35e;font-size:.98em;font-weight:650}
+.subClock{color:#7e8da1;font-size:.84em;margin-top:.55em}
+.subClock b{color:#aebbd0;font-weight:550}
+.metaGrid{color:#93a5bb;font-size:.9em}
+.progress{height:.38em;opacity:.78;margin:.5em 0 .85em}
+.kpi{border-color:rgba(100,116,139,.22);background:rgba(2,6,23,.38)}
+.kpi b{color:#f5f7fb;font-size:1.12em}
+.kpi span{color:#7e8da1}
+.kpi span.nextSol{color:#fb923c}
+#legacyDetail{border-top-color:rgba(100,116,139,.16);color:#93a5bb}
+#legacyDetail h3{color:#7e8da1;font-size:.8em;letter-spacing:.1em}
+.telGrid div{border-color:rgba(100,116,139,.16);background:rgba(2,6,23,.28);padding:.55em .65em;color:#8494a9;font-size:.88em}
+.telGrid b{color:#cbd5e1;font-weight:600}
+.siteTime{opacity:.76}
+.siteTime .siteName{color:#cbd5e1}
+.siteTime .siteAmt{color:#c98a4b}
+.siteTime .siteMeta{color:#718096}
+.siteTime.active{opacity:1}
+.siteTime.active .siteName{color:#fff}
+.siteTime.active .siteAmt{color:#fdba74}
+.figPanel figcaption{color:#cbd5e1;font-size:.88em}
+#satInfo{color:#93a5bb;font-size:.85em}
+.warpCaption{color:#cbd5e1;font-size:.88em}
+#cal td{color:#aebbd0}
+#cal td small{color:#718096}
+#cal th{color:#718096}
+.calMark{color:#93a5bb}
+.calTime{color:#c98a4b}
+#cal td.today,#cal td.selected{color:#fff}
+button{color:#cbd5e1}
+button:hover{color:#fff}
+#nowBtn{border:1px dashed rgba(251,146,60,.85);background:#0b1220;color:#fdba74;font-weight:700}
+#nowBtn:hover{background:rgba(234,88,12,.22);color:#fff}
+#stickyDate{color:#dbe4f0}
+.flowTime{color:#fff;font-size:1.08em}
+#stickySite{color:#f0a35e;font-size:.74em}
+#stickyCoord{color:#718096}
+details.card>summary{color:#aebbd0}
+.ctlGroup>h3{color:#9fb0c3}
+@media(max-width:640px){#mainCard{padding:.95em}.tier b{font-size:1.18em}.tierHead{gap:.35em .5em}}
+</style>
+</head>
+<body>
+<header><div><h1>石氏火星曆 <span>エアリー0（本初）標準・重日食紀元暦</span></h1><div class="sub">重朔定朔月・十九中気定気置閏・春分0月・紀90年／エアリー0（本初）子午線・日付変更線対蹠点</div></div><nav class="toc"><a href="#mainCard">暦</a><a href="#leapCard">無気時</a><a href="#sitesCard">火点</a><a href="#figCard">図</a><a href="#calCard">七曜表</a></nav></header>
+<div id="stickyClock" role="region" aria-label="フロー（時刻操作・状態・紀・時刻・火点）"><div class="flowControls" aria-label="時刻操作"><button type="button" id="nowBtn" title="現在時刻へ戻る">↩ 現在時刻へ</button><button type="button" id="playBtn">再生</button><select id="speed" aria-label="再生速度"><option value="-10">×-10</option><option value="-1">×-1</option><option value="1" selected>×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1000</option></select><input id="jump" type="datetime-local" step="1" aria-label="JST日時"><button type="button" id="jumpBtn">JST移動</button><button type="button" id="epochBtn">上元ワープ</button><button type="button" id="shareBtn" title="現在表示を共有URLに">共有URL</button><span class="flowSubClock" title="併記（表示のみ）">JST <span id="flowJst"></span>／MTC <span id="flowMtc"></span></span><span id="stickyCoord"></span></div><div class="flowInfo"><span id="stickyState" class="flowState" title="現在の状態（表示のみ）">● 現在時刻 表示中</span><span class="flowDateTime"><span id="stickyDate"></span><span class="flowTime"><span id="stickyAmt"></span><span id="stickyLeap"></span></span></span><span id="stickySite"></span></div></div>
+<main>
+<noscript><div class="card">JavaScriptが無効なためボタンが動作しません。ブラウザで開くか、JavaScriptを有効にしてください。</div></noscript>
+<div class="card" id="mainCard"><div id="tierTop">計算中…</div><div id="main">計算中…</div><div id="legacyDetail">計算中…</div></div>
+<div id="status" class="note" aria-live="polite"></div>
+<div class="card" id="leapCard"><h2 id="leapTitle">無気時トラッカー</h2>
+<div id="leapList"></div>
+<div class="leapRow"><button type="button" id="prevLeap">◀ 前閏時</button><button type="button" id="nextLeap">次閏時 ▶</button><span id="steps"></span><span class="customWarp"><select id="warpSign" aria-label="正負"><option value="1">＋</option><option value="-1">−</option></select><select id="warpNum" aria-label="幾つ"></select><select id="warpUnit" aria-label="単位"><option value="era">紀</option><option value="year">年</option><option value="month" selected>月</option><option value="day">日</option><option value="hour">時</option><option value="minute">分</option></select><button type="button" id="warpBefore" title="前へ（−と組み合わせると後へ）">◀ 前へ</button><button type="button" id="warpAfter" title="後へ（−と組み合わせると前へ）">後へ ▶</button></span></div></div>
+<div class="card" id="sitesCard"><h2 id="sitesTitle">観測火点エアリー0（本初）帯+0の現在時</h2><div id="siteTimes" class="siteGrid"><div class="siteSelectCell"><span class="siteSelectTitle">観測火点選択</span><select id="zoneSelect" aria-label="東経15°刻みの帯を選択" title="選択するとその帯へ飛びます"><option value="-180">東経-180°・帯-12</option><option value="-165">東経-165°・帯-11</option><option value="-150">東経-150°・帯-10</option><option value="-135">東経-135°・帯-9</option><option value="-120">東経-120°・帯-8</option><option value="-105">東経-105°・帯-7</option><option value="-90">東経-90°・帯-6</option><option value="-75">東経-75°・帯-5</option><option value="-60">東経-60°・帯-4</option><option value="-45">東経-45°・帯-3</option><option value="-30">東経-30°・帯-2</option><option value="-15">東経-15°・帯-1</option><option value="0">東経0°・帯+0</option><option value="15">東経15°・帯+1</option><option value="30">東経30°・帯+2</option><option value="45">東経45°・帯+3</option><option value="60">東経60°・帯+4</option><option value="75">東経75°・帯+5</option><option value="90">東経90°・帯+6</option><option value="105">東経105°・帯+7</option><option value="120">東経120°・帯+8</option><option value="135">東経135°・帯+9</option><option value="150">東経150°・帯+10</option><option value="165">東経165°・帯+11</option><option value="180">東経180°・帯+12</option></select><label>経度（東経°） <input id="lon" type="number" value="0" step="15" min="-180" max="180"></label></div></div>
+<p class="note">各火点の現地時間。クリックで切り替えると全ての時刻表示が即座にその火点の現地時間になります。閏時判定は全球一意です。</p></div>
+<div class="card" id="figCard"><h2>衛星位相図・火星公転図</h2>
+<div class="figGrid">
+<figure class="figPanel"><figcaption>衛星位相図</figcaption>
+<div class="canvasWrap" id="canvasWrapper"><canvas id="cv"></canvas>
+<div class="canvasOverlay"><span>☉ 太陽光は左から</span></div></div>
+<div id="satInfo" class="note"></div>
+<div class="warpCaption">衛星位相ワープ</div><div id="warps"></div></figure>
+<figure class="figPanel"><figcaption>火星公転図（北極側より） — 二十四節気と十九中気（クリックでワープ）</figcaption>
+<div class="orbitWrap"><canvas id="orbitCv" width="980" height="572" title="クリック: そのLs/節気/中気の次回へワープ／Shift+クリック: 前回へ"></canvas><div id="orbitPopup" class="orbitPopup" aria-live="polite"></div></div>
+<div class="orbitLists"><ul id="termList" class="orbitGrid" aria-label="二十四節気の次回"></ul><ul id="chukiList" class="orbitGrid chuki" aria-label="十九中気の次回"></ul></div></figure>
+</div></div>
+<div class="card" id="calCard"><h2>七曜表<span id="calTitle"></span></h2><div class="eraWarp" aria-label="紀・年ワープ">
+<span class="warpLabel">紀・年ワープ</span>
+<label>第 <input id="eraInput" type="number" min="-99" max="99" step="1" inputmode="numeric"> 紀</label>
+<label><input id="yearInput" type="number" min="0" max="89" step="1" inputmode="numeric"> 年</label>
+<button type="button" id="eraYearWarpBtn">指定紀・年へ移動</button>
+<span class="note">月・日・時刻は可能な範囲で維持します（閏月や月長が異なる場合は最寄りの月・末日に丸めます）。</span>
+</div>
+<button type="button" id="prevMonth">◀ 前月</button><button type="button" id="thisMonth">今月</button><button type="button" id="nextMonth">次月 ▶</button><button type="button" id="prevChuki" title="前の中気の時刻へワープ">◀ 前中気</button><button type="button" id="nextChuki" title="次の中気の時刻へワープ">次中気 ▶</button><button type="button" id="prevTerm" title="前の節気の時刻へワープ">◀ 前節気</button><button type="button" id="nextTerm" title="次の節気の時刻へワープ">次節気 ▶</button><button type="button" id="prevYear">◀ 前年</button><button type="button" id="nextYear">次年 ▶</button><button type="button" id="prevEra">◀ 前紀</button><button type="button" id="nextEra">次紀 ▶</button><div id="cal"></div><p class="note">日付セルをクリック（またはフォーカスしてEnter）すると、その日へ移動し選択日が強調されます。火点を切り替えると◇節気・◆中気の時刻も連動して変わります。</p></div>
+<details class="card"><summary>暦法注記・較正</summary><div id="detail"></div></details>
+</main>
+<script>
+"use strict";
+// ===== 定数（仕様§1） =====
+const EPOCH_JD=1615655.056; // 上元 JD_TDB（2026-12-17 入れ替え採用）
+const J2000=2451545.0;
+const SOL_DAYS=1.0274912517;
+const P_PHI_D=0.31905823, P_DEL_D=1.26476522; // 朔望周期（地球日）
+const PHASE0_PHI=0.21463, PHASE0_DEL=0.33579; // J2000真位相
+const TIDAL=1.258e-3; // 度/年^2
+const CHUKI=["春分","雷明","虹雨","鳴鳩","中満","半夏","中暑","寒蝉","霧粛","草露","水涸","菊花","霜霎","中雪","雉蜃","中寒","雉雊","霞靆","蠢萌"];
+const TERMS24=["春分","清明","穀雨","立夏","小満","芒種","夏至","小暑","大暑","立秋","処暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至","小寒","大寒","立春","雨水","驚蟄"];
+const GAN="甲乙丙丁戊己庚辛壬癸", ZHI="子丑寅卯辰巳午未申酉戌亥";
+const YAO="日月火水木金土";
+const MANSION=["虚","危","室","壁","奎","婁","胃","昴","畢","觜","参","井","鬼","柳","星","張","翼","軫","角","亢","氐","房","心","尾","箕","斗","牛","女"];
+// 主要火点は東経順。観測火点選択（2セル分）の後に並ぶため、
+// 5列では1段目がパスファインダーで終わり、2段目がエアリー0（本初）から
+// 始まって対蹠点（日付変更線）で終わる。
+const SITES=[
+  {name:"オリンポス山",lon:-133.8,lat:18.65},
+  {name:"バイキング1号",lon:-48,lat:22.27},
+  {name:"パスファインダー",lon:-19.1,lat:19.13},
+  {name:"エアリー0（本初）",lon:0,lat:-5.1},
+  {name:"ジェゼロ",lon:77.5,lat:18.38},
+  {name:"ゲール",lon:137.4,lat:-5.4},
+  {name:"グセフ/Spirit",lon:175.48,lat:-14.57},
+  {name:"対蹠点（日付変更線）",lon:180,lat:5.1}
+];
+const rad=d=>d*Math.PI/180;
+const mod=(a,n)=>((a%n)+n)%n;
+// 東経0〜360入力も-180〜180へ正規化する。浮動小数点誤差（137.399999…）で
+// プリセット火点判定・緯度参照が外れないよう、1e-6°単位に丸める。
+function normalizeLon(raw){let lon=mod(raw+180,360)-180;if(lon===-180&&raw>0)lon=180;return Math.round(lon*1e6)/1e6;}
+// Mars24式 Ls
+function meanAnomaly(jd){return 19.3871+0.52402073*(jd-J2000);}
+const PBS_TERMS=[[0.0071,2.2353,49.409],[0.0057,2.7543,168.173],[0.0039,1.1177,191.837],
+[0.0037,15.7866,21.736],[0.0021,2.1354,15.704],[0.0020,2.4694,95.528],[0.0018,32.8493,49.095]];
+function equationCenter(jd){const M=rad(meanAnomaly(jd));let pbs=0;
+  for(const [A,P,phi] of PBS_TERMS)pbs+=A*Math.cos(rad(0.985626*(jd-J2000)/P+phi));
+  return 10.691*Math.sin(M)+0.623*Math.sin(2*M)+0.050*Math.sin(3*M)+0.005*Math.sin(4*M)+0.0005*Math.sin(5*M)+pbs;}
+function Ls(jd){return mod(270.3863+0.52403840*(jd-J2000)+equationCenter(jd),360);}
+function LsCont(jd){return 270.3863+0.52403840*(jd-J2000)+equationCenter(jd);}
+// 次回（dir=1）／前回（dir=-1）に Ls=targetLs になる時刻。連続Lsは単調増加。
+function findLsEvent(jd,targetLs,dir){
+  const cur=LsCont(jd);
+  let target=targetLs+360*Math.round((cur-targetLs)/360);
+  if(dir>0){while(target<=cur+1e-6)target+=360;}
+  else{while(target>=cur-1e-6)target-=360;}
+  let lo=jd+dir*0.001, hi=jd+dir*800;
+  for(let i=0;i<70;i++){const mid=(lo+hi)/2;
+    if((LsCont(mid)-target)*dir<0)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+// 連続Lsがtargetになる時刻を区間[loJd,hiJd]内で解く（月カレンダーの節気・中気時刻用）。
+// 区間端ちょうどの境界でも次回へ飛ばない。
+function jdAtLsCont(target,loJd,hiJd){
+  let lo=loJd,hi=hiJd;
+  for(let i=0;i<60;i++){const mid=(lo+hi)/2;
+    if(LsCont(mid)<target)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+// 太陽真赤道経度: Lsを傾斜角25.19°で赤道面へ射影し、J2000真経度137.964°に原点を合わせる。
+// Lsは巻き戻しなしの連続量で扱い、射影差分だけを折り返す（年ごとの位相跳び防止）。
+const EPS=rad(25.19);
+function alphaOfLs(ls){return Math.atan2(Math.cos(EPS)*Math.sin(rad(ls)),Math.cos(rad(ls)))*180/Math.PI;}
+const SUN_CONST=137.964-mod(alphaOfLs(Ls(J2000)),360);
+function sunTrueEq(jd){
+  const lsCont=270.3863+0.52403840*(jd-J2000)+equationCenter(jd);
+  const delta=mod(alphaOfLs(mod(lsCont,360))-lsCont+180,360)-180;
+  return lsCont+delta+SUN_CONST;
+}
+// 衛星平均赤道経度（Horizons/MAR099較正、仕様§1）＋フォボス中心差補正2e sinM
+// 中心差振幅1.73°、M0はJ2000真経度215.229°に一致するよう較正（第III象限）。
+function lamPhi(jd){const t=jd-J2000,yr=t/365.25;
+  const cd=1.73*Math.sin(rad(196.2)+2*Math.PI*t/0.31891010);
+  return 215.712+1128.844759*t+TIDAL*yr*yr+cd;}
+function lamDel(jd){const t=jd-J2000;
+  // -0.091°はJ2000真経度258.849°への較正オフセット（平均経度258.940°との差）
+  return 258.940-0.091+285.161888*t;}
+// 位相（周期）=（衛星経度−太陽真赤道経度）/360。J2000で真位相に一致する。
+function phasePhi(jd){return (lamPhi(jd)-sunTrueEq(jd))/360;}
+function phaseDel(jd){return (lamDel(jd)-sunTrueEq(jd))/360;}
+// MSD（エアリー0（本初）正子が整数）
+function msd(jd){return (jd-2405522.0028779)/SOL_DAYS;}
+const EPOCH_MSD_FLOOR=Math.floor(msd(EPOCH_JD));
+function solCoord(jd){return msd(jd)-EPOCH_MSD_FLOOR;} // 上元の日が0日
+function jdFromSolCoord(s){return 2405522.0028779+(s+EPOCH_MSD_FLOOR)*SOL_DAYS;}
+// ダイモス朔 k番目の時刻を解く
+function deimosNew(k){
+  let jd=J2000+(k-PHASE0_DEL)*P_DEL_D;
+  for(let i=0;i<6;i++){jd+=(k-phaseDel(jd))*P_DEL_D;}
+  return jd;
+}
+function phiErrorMin(jd){ // フォボス位相誤差（分、符号付き最寄り）
+  const f=mod(phasePhi(jd)+0.5,1)-0.5;
+  return f*P_PHI_D*24*60;
+}
+// イベント選択は真位相で行う（2026-12-17裁定）。ダイモス朔ごとに真位相の
+// フォボス位相誤差を求め、その絶対値が局所最小のものを重朔イベントとする。
+// 太陽中心差の季節変動により間隔は26〜30ダイモス周期、月長は32〜37 Solに
+// 広がるが、真の重朔に一致する（誤差は最大約8.7分）。
+// 走査の高速化: ダイモス朔時刻は線形近似からNewton法2回で解く。太陽真経度は
+// 8日格子の3次補間（最大誤差約0.0004°）で求め、2回目は前ステップとの差分から
+// 求めた太陽運動率で外挿する。フォボス誤差は朔時刻における経度差 λ_Φ−λ_Д
+// から求める（太陽経度が消える）。誤差は最大約0.01分・時刻は最大約0.1秒の
+// 精度で、厳密解と一致する（選択イベント列も厳密走査と同一を確認済み）。
+// キャッシュは走査状態と格子を保持し、範囲拡張時は続きから生成する。
+let EVENTS=null;
+// 上元前も表示できるよう、生成範囲は [fromJd, untilJd] で管理する。
+// 範囲を広げる時は上元を含む範囲まで一括再生成する（月#0の同定を保つため）。
+// 後方へ広げる時は余分に約5火星年分を先読みし、前月連打で再生成しない。
+function buildEvents(fromJd,untilJd){
+  if(untilJd===undefined){untilJd=fromJd;fromJd=EPOCH_JD-100;}
+  fromJd=Math.min(fromJd,EPOCH_JD-100);
+  untilJd=Math.max(Math.ceil((untilJd+2000)/10000)*10000,EPOCH_JD+800);
+  if(EVENTS&&EVENTS.from<=fromJd&&EVENTS.until>=untilJd)return EVENTS.list;
+  if(EVENTS){fromJd=Math.min(fromJd,EVENTS.from);untilJd=Math.max(untilJd,EVENTS.until);}
+  if(fromJd<EPOCH_JD-100)fromJd-=3400; // 後方先読み
+  const k0=Math.floor(phaseDel(fromJd))-60;
+  EVENTS={from:fromJd,until:0,raw:[],list:[],startIdx:null,k:k0,
+    prev:null,cur:null,prevSun:null,prevJd0:null,
+    gridStart:J2000+(k0-PHASE0_DEL)*P_DEL_D-16,grid:[]};
+  const S=EVENTS;
+  while(S.grid.length===0||S.gridStart+(S.grid.length-1)*8<untilJd+64)
+    S.grid.push(sunTrueEq(S.gridStart+S.grid.length*8));
+  const sunInterp=jd=>{const x=(jd-S.gridStart)/8,i=Math.floor(x),f=x-i,
+    p0=S.grid[i-1],p1=S.grid[i],p2=S.grid[i+1],p3=S.grid[i+2];
+    return 0.5*((2*p1)+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f*f+
+      (-p0+3*p1-3*p2+p3)*f*f*f);};
+  while(S.k<=3000000){
+    const k=S.k;
+    const jd0=J2000+(k-PHASE0_DEL)*P_DEL_D;
+    const sun0=sunInterp(jd0);
+    const jd1=jd0+(k-(lamDel(jd0)-sun0)/360)*P_DEL_D;
+    const rate=S.prevSun===null?0.52403840:(sun0-S.prevSun)/(jd0-S.prevJd0);
+    const sun1=sun0+rate*(jd1-jd0);
+    const jd2=jd1+(k-(lamDel(jd1)-sun1)/360)*P_DEL_D;
+    const item={k,jd:jd2,
+      errTrue:(mod((lamPhi(jd2)-lamDel(jd2))/360+0.5,1)-0.5)*P_PHI_D*24*60};
+    const selected=S.prev&&S.cur&&
+      Math.abs(S.cur.errTrue)<=Math.abs(S.prev.errTrue)&&
+      Math.abs(S.cur.errTrue)<=Math.abs(item.errTrue);
+    if(selected)S.raw.push(S.cur);
+    S.prev=S.cur;S.cur=item;S.prevSun=sun0;S.prevJd0=jd0;S.k=k+1;
+    if(selected&&S.prev.jd>untilJd)break;
+  }
+  // 上元を含むイベントを月#0とする（真位相選定では上元自体が月首0日）。
+  // 上元前のイベントには負の通算月番号を付ける。
+  S.startIdx=S.raw.findIndex(e=>e.jd>=EPOCH_JD-20);
+  S.raw.forEach((e,i)=>{e.idx=i-S.startIdx;});
+  S.list=S.raw;
+  S.until=untilJd;
+  return S.list;
+}
+// 暦構築: 月列・年・置閏・紀（閏日ルールは2026-12-17廃止）
+let CALENDAR=null;
+function buildCalendar(untilJd){
+  // untilJdの約3000日前までを含む範囲を生成する（上元前表示のため）。
+  // 上元は常に対象範囲に含め、月#0・年0の同定を保つ。
+  const fromJd=Math.min(untilJd-3000,EPOCH_JD-100);
+  untilJd=Math.max(Math.ceil((untilJd+2000)/10000)*10000,EPOCH_JD+800);
+  if(CALENDAR&&CALENDAR.from<=fromJd&&CALENDAR.until>=untilJd)return CALENDAR.months;
+  const events=buildEvents(fromJd,untilJd);
+  let months=events.map(e=>({idx:e.idx,event:e,start:Math.floor(solCoord(e.jd))}));
+  for(let i=0;i<months.length;i++){
+    months[i].len=(i+1<months.length)?months[i+1].start-months[i].start:34;
+    months[i].lsStart=Ls(jdFromSolCoord(months[i].start));
+    months[i].lsEnd=Ls(jdFromSolCoord(months[i].start+months[i].len));
+  }
+  // 春分を含む月を0月として年を区切る。上元の月（月#0）を年0とし、
+  // 前方へは春分月ごとに年を増やし、後方へは春分月を跨ぐごとに年を減らす。
+  const containsSpring=m=>(m.lsStart>300&&m.lsEnd<60)||(m.lsStart<=0.001);
+  const epochIdx=months.findIndex(m=>m.idx===0);
+  months[epochIdx].year=0;
+  for(let i=epochIdx+1;i<months.length;i++)
+    months[i].year=months[i-1].year+(containsSpring(months[i])?1:0);
+  // 上元月は定義により0年0月。春分は直前月（月#-1）の末尾に入るため、
+  // その春分では年を区切らず、月#-1は前年（-1年）の末月とする。
+  for(let i=epochIdx-1;i>=0;i--)
+    months[i].year=months[i+1].year-
+      ((months[i+1].idx===0||(containsSpring(months[i+1])&&months[i+1].idx!==-1))?1:0);
+  // 年ごとに月を集計し置閏
+  const byYear={};
+  months.forEach(m=>{(byYear[m.year]=byYear[m.year]||[]).push(m);});
+  for(const y in byYear){
+    const ms=byYear[y];
+    ms.forEach((m,i)=>{m.monthNum=i;m.leap=false;});
+    if(ms.length===20){
+      // 無中気月: 月のLs区間に中気(Ls=360/19刻み)が入らない月
+      const noChuki=ms.filter(m=>{
+        for(let c=0;c<19;c++){const cl=c*360/19;
+          let a=m.lsStart,b=m.lsStart+mod(m.lsEnd-m.lsStart,360);
+          let cc=cl; if(cc<a)cc+=360;
+          if(cc>=a&&cc<b)return false;}
+        return true;
+      });
+      const cand=noChuki.length?noChuki:ms;
+      // 遠日点Ls71最接近（月中央Lsで判定）
+      let best=cand[0],bd=1e9;
+      for(const m of cand){const mid=mod(m.lsStart+mod(m.lsEnd-m.lsStart,360)/2,360);
+        const d=Math.abs(mod(mid-71+180,360)-180); if(d<bd){bd=d;best=m;}}
+      best.leap=true;
+      // 閏月は直前番号継承、以降を1つ戻す
+      const li=ms.indexOf(best);
+      for(let i=li;i<ms.length;i++)ms[i].monthNum=i-1;
+      best.monthNum=li-1;
+    }
+  }
+  // 紀: 90年固定。閏日ルールは廃止（2026-12-17裁定）。
+  // 実在しない日を挿入せず、通算Sol・干支曜宿は実経過に一致させる。
+  months.forEach(m=>{m.era=Math.floor(m.year/90);m.yearInEra=mod(m.year,90);});
+  CALENDAR={from:fromJd,until:untilJd,months};
+  return months;
+}
+function findMonth(months,sol){
+  let lo=0,hi=months.length-1;
+  while(lo<hi){const mid=Math.ceil((lo+hi)/2);
+    if(months[mid].start<=sol)lo=mid;else hi=mid-1;}
+  return months[lo];
+}
+// 紀・年ワープ: 指定紀・紀内年の、現在の月・日・時刻に最も近い位置へ移動する。
+// 閏月が対象年に無い場合は同番号の通常月へ、月長が短い場合は末日へ丸める。
+function warpToEraYear(era,yearInEra){
+  era=Math.trunc(era);yearInEra=Math.trunc(yearInEra);
+  if(!isFinite(era)||!isFinite(yearInEra)||era<-99||era>99||yearInEra<0||yearInEra>89){
+    feedback("紀は-99〜99、年は0〜89の整数で指定してください");return false;
+  }
+  const jd=curJd||nowJd();
+  const curMonths=buildCalendar(jd+800);
+  const cur=findMonth(curMonths,Math.floor(solCoord(jd)));
+  const curDay=Math.floor(solCoord(jd))-cur.start;
+  const frac=mod(solCoord(jd),1);
+  const targetYear=era*90+yearInEra;
+  // 対象年を含むまで暦を生成する（1火星年≒668.5921 Sol）
+  let months=buildCalendar(EPOCH_JD+(targetYear+2)*668.5921*SOL_DAYS+2000);
+  let cand=months.filter(x=>x.year===targetYear);
+  if(!cand.length){ // 見積もり不足時の再生成
+    months=buildCalendar(EPOCH_JD+(targetYear+10)*668.5921*SOL_DAYS+10000);
+    cand=months.filter(x=>x.year===targetYear);
+  }
+  if(!cand.length){feedback("指定した紀・年へ移動できませんでした");return false;}
+  let target=cand.find(x=>x.monthNum===cur.monthNum&&x.leap===cur.leap)
+    ||cand.find(x=>x.monthNum===cur.monthNum&&!x.leap)
+    ||cand.slice().sort((a,b)=>(Math.abs(a.monthNum-cur.monthNum)-Math.abs(b.monthNum-cur.monthNum))||((a.leap?1:0)-(b.leap?1:0)))[0];
+  const day=Math.min(curDay,target.len-1);
+  curJd=jdFromSolCoord(target.start+day+frac);
+  playing=false;document.getElementById("playBtn").textContent="再生";
+  tick();
+  feedback(`第${era}紀 ${yearInEra}年 ${(target.leap?"閏":"")+target.monthNum}月 ${day}日へ移動しました`);
+  return true;
+}
+function stepEraYear(eraDelta,yearDelta){
+  const jd=curJd||nowJd();
+  const m=findMonth(buildCalendar(jd+800),Math.floor(solCoord(jd)));
+  let totalYear=m.year+eraDelta*90+yearDelta;
+  warpToEraYear(Math.floor(totalYear/90),mod(totalYear,90));
+}
+function ganzhi(n){return GAN[mod(n,10)]+ZHI[mod(n,12)];}
+function fmtJST(jd){const ms=(jd-2440587.5)*86400000-69184; // JD_TDB→UTC: TT-UTC=69.184sを引く
+  const d=new Date(ms+9*3600000),pad=n=>String(n).padStart(2,"0"),y=d.getUTCFullYear();
+  const ys=y<=0?`紀元前${1-y}年`:String(y);
+  return `${ys}/${d.getUTCMonth()+1}/${d.getUTCDate()} ${d.getUTCHours()}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;}
+
+function fmtJSTFrac(jd){const ms=(jd-2440587.5)*86400000-69184;
+  return fmtJST(jd)+"."+Math.floor(mod(ms,1000)/100);}
+function satPhase(jd){return {phi:mod(phasePhi(jd),1),del:mod(phaseDel(jd),1)};}
+function illum(ph){return (1-Math.cos(2*Math.PI*ph))/2*100;}
+function findPhaseEvent(jd,which,target,dir){
+  const fn=which==="phi"?phasePhi:phaseDel, per=which==="phi"?P_PHI_D:P_DEL_D;
+  // イベントちょうどからの再探索で同じイベントを拾わない程度の最小オフセット。
+  // 大きくするとイベント直前・直後の差分表示が次の周期へ飛んでしまう。
+  jd=jd+dir*1e-7; let cur=fn(jd), k=dir>0?Math.floor(cur-target)+1+target:Math.ceil(cur-target)-1+target;
+  let t=jd+(k-cur)*per;
+  for(let i=0;i<8;i++)t+=(k-fn(t))*per;
+  return t;
+}
+function findDouble(jd,target,dir){
+  if(target===0){ // 重朔は暦の月首イベント列（真位相選択）に一致させる
+    const evs=buildEvents(jd-800,jd+800);
+    // 閾値はイベントちょうどでの再選択回避に必要な最小限（約0.01秒）。
+    // 0.01日だと重朔直前・直後のKPIが1ヶ月先／前へ飛ぶ。
+    if(dir>0){const e=evs.find(e=>e.jd>jd+1e-7); if(e)return e.jd;}
+    else{const past=evs.filter(e=>e.jd<jd-1e-7); if(past.length)return past[past.length-1].jd;}
+  }
+  // 重望はダイモス位相targetのイベント列からフォボス誤差局所最小を探す
+  const targetErrMin=t=>(mod(phasePhi(t)-target+0.5,1)-0.5)*P_PHI_D*24*60;
+  let t=findPhaseEvent(jd,"del",target,dir);
+  for(let i=0;i<200;i++){
+    const e=Math.abs(targetErrMin(t));
+    const tPrev=findPhaseEvent(t-0.01,"del",target,-1), tNext=findPhaseEvent(t+0.01,"del",target,1);
+    if(e<=Math.abs(targetErrMin(tPrev))&&e<=Math.abs(targetErrMin(tNext))&&e<20)return t;
+    t=dir>0?tNext:tPrev;
+  }
+  return t;
+}
+// 均時差（度、Mars24式）: 2.861 sin2Ls -0.071 sin4Ls +0.002 sin6Ls - 中心差
+function eotDeg(jd){const l=Ls(jd);
+  return 2.861*Math.sin(rad(2*l))-0.071*Math.sin(rad(4*l))+0.002*Math.sin(rad(6*l))-equationCenter(jd);}
+// エアリー0（本初）連続視太陽時（時間単位、単調増加）
+function apparentHoursAiry(jd){return solCoord(jd)*24+eotDeg(jd)/15;}
+// 原子時枠は地球時1時間枠＝JST/UTCの時境界に整合する。枠は整数インデックスで扱う
+// （浮動小数点の累積で現在枠まで数えてしまう誤りを避ける）。
+function atomicFrameIndex(jd){
+  const unixMs=(jd-2440587.5)*86400000-69184; // JD_TDB→UTC ms
+  return Math.floor(unixMs/3600000);
+}
+function atomicFrameStartJdFromIndex(i){
+  return 2440587.5+(i*3600000+69184)/86400000;
+}
+function atomicFrameStartJd(jd){
+  return atomicFrameStartJdFromIndex(atomicFrameIndex(jd));
+}
+// 閏時判定は全球一意: 原子時枠内にエアリー0（本初）視太陽時の整数時境界が無ければ無気時（閏時）。
+// 火点ごとに判定し直さない（同じ枠は全火点で閏時）。
+function isLeapFrameIndex(i){
+  const fs=atomicFrameStartJdFromIndex(i);
+  const h0=apparentHoursAiry(fs), h1=apparentHoursAiry(fs+1/24);
+  return Math.floor(h1)===Math.floor(h0);
+}
+function isLeapFrame(jd){return isLeapFrameIndex(atomicFrameIndex(jd));}
+// 火点AMT（Leap-AMT）: 原子時枠内で通過するエアリー0（本初）視太陽時の整数時境界を時のラベルとし、
+// 火点では帯オフセット（15°=1時）を加える標準時とする。火点間の時差は帯差と正確に一致する。
+// 現在の原子時枠が無気時なら「閏HH時」と表示する（閏判定は全球一意、全火点で同じ枠が閏時）。
+// 分・秒は原子時枠内位置でJSTと一致。暦日はエアリー0（本初）正子基準で全球一意のまま。
+function amtAt(jd,zone){
+  // 時ラベルは、その原子時枠内で通過するエアリー0（本初）視太陽時の整数時境界。
+  // 無気時枠では次に通過する境界の時を閏HH時とする。これによりAMT時は
+  // 視太陽時から1時間以上ずれず、Sol内で0時へ巻き戻ることもない。
+  const fs=atomicFrameStartJd(jd);
+  const h1=apparentHoursAiry(fs+1/24);
+  const leap=isLeapFrame(jd);
+  const labelHour=Math.floor(h1)+(leap?1:0);
+  const hour=mod(labelHour+zone,24);
+  const unixMs=(jd-2440587.5)*86400000-69184;
+  const jst=new Date(unixMs+9*3600000);
+  const minute=jst.getUTCMinutes(), second=jst.getUTCSeconds();
+  const tenth=Math.floor(mod(unixMs,1000)/100); // 秒の小数（0.1秒）。分・秒・小数ともJSTと一致
+  const hourStr=(leap?"閏":"")+String(hour).padStart(2,"0")+"時";
+  const textPlain=hourStr+String(minute).padStart(2,"0")+"分"+String(second).padStart(2,"0")+"秒";
+  const text=textPlain;
+  const textFrac=hourStr+String(minute).padStart(2,"0")+"分"+String(second).padStart(2,"0")+"."+tenth+"秒";
+  return {hour,minute,second,tenth,leap,hourStr,text,textPlain,textFrac,zone};
+}
+// NASA間延び時間 MTC の時計表記（1火星時=地球時約61分39秒に間延び）
+function fmtMtcClock(mtcH,frac){
+  const h=Math.floor(mtcH), m=Math.floor((mtcH-h)*60), secF=((mtcH-h)*60-m)*60, sec=Math.floor(secF);
+  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")
+    +(frac?"."+Math.floor((secF-sec)*10):"");
+}
+// イベント時刻（節気・中気・重朔等）は火点現地時間のみで表示する。
+// JST併記はメイン併記行とフロー共有URL横のみ（絶対ルール）。「AMT」の文字も付けない。
+function fmtEventAmt(jd,zone){
+  const {m,day}=calDateOf(jd);
+  return `${(m.leap?"閏":"")+m.monthNum}月${day}日 ${amtAt(jd,zone).textPlain}`;
+}
+function fmtAmtShort(jd,zone){const a=amtAt(jd,zone);
+  return a.hourStr+String(a.minute).padStart(2,"0")+"分";}
+// イベント時刻に暦日付を添える（時刻だけでは何日か分からないため）。
+function calDateOf(jd){
+  const months=buildCalendar(jd+800);
+  const m=findMonth(months,Math.floor(solCoord(jd)));
+  return {m,day:Math.floor(solCoord(jd))-m.start};
+}
+function fmtCalDateTime(jd,zone){
+  const {m,day}=calDateOf(jd);
+  return `${(m.leap?"閏":"")+m.monthNum}月${day}日 ${fmtAmtShort(jd,zone)}`;
+}
+function fmtCalDateShort(jd){
+  const {m,day}=calDateOf(jd);
+  return `${m.leap?"閏":""}${m.monthNum}/${day}`;
+}
+// 公転図下リスト用: 左揃えで / と : が縦に並ぶよう半角空白で桁を揃える。
+// 閏月（閏18まで）・閏時が入っても崩れないよう、閏は半角2字分として数える。
+function fmtOrbitListTxt(jd,zone){
+  const {m,day}=calDateOf(jd),a=amtAt(jd,zone);
+  const mon=(m.leap?"閏":"")+m.monthNum;
+  const monPad=" ".repeat(Math.max(0,4-(m.leap?2:0)-String(m.monthNum).length));
+  return monPad+mon+"/"+String(day).padStart(2," ")+" "+(a.leap?"閏":"  ")
+    +String(a.hour).padStart(2,"0")+":"+String(a.minute).padStart(2,"0");
+}
+function findLeap(jd,dir){
+  let idx=atomicFrameIndex(jd);
+  for(let i=0;i<200;i++){idx+=dir; if(isLeapFrameIndex(idx))return atomicFrameStartJdFromIndex(idx)+0.001;}
+  return jd;
+}
+// 指定Sol（暦日）に始まる閏時枠を列挙する。日付の帰属は無気時トラッカーと同じく枠開始日。
+function leapFramesOnSol(solFloor,zone){
+  const startJd=jdFromSolCoord(solFloor),endJd=jdFromSolCoord(solFloor+1);
+  let idx=atomicFrameIndex(startJd);
+  if(atomicFrameStartJdFromIndex(idx)<startJd)idx++;
+  const out=[];
+  for(;atomicFrameStartJdFromIndex(idx)<endJd;idx++){
+    if(isLeapFrameIndex(idx)){
+      const frameJd=atomicFrameStartJdFromIndex(idx)+0.001;
+      out.push({jd:frameJd,hourStr:amtAt(frameJd,zone).hourStr});
+    }
+  }
+  return out;
+}
+// メイン火点行の閏時注記。本日の現在・今後の閏時を最優先し、
+// 次の閏時が明日で0.5Sol以内に迫っていれば明日の閏時を示す。
+function leapDayNote(jd,zone){
+  const today=Math.floor(solCoord(jd));
+  const todayLeaps=leapFramesOnSol(today,zone);
+  const upcomingToday=todayLeaps.filter(x=>x.jd+1/24>jd);
+  if(upcomingToday.length)
+    return `本日は${upcomingToday.map(x=>x.hourStr).join("・")}あり`;
+  const nextLeapJd=findLeap(jd,1);
+  if(Math.floor(solCoord(nextLeapJd))===today+1&&(nextLeapJd-jd)/SOL_DAYS<=0.5)
+    return `明日は${amtAt(nextLeapJd,zone).hourStr}あり`;
+  if(todayLeaps.length)
+    return `本日は${todayLeaps.map(x=>x.hourStr).join("・")}あり`;
+  return "本日閏時なし";
+}
+const STARS=Array.from({length:55},(_,i)=>({x:((i*73)%100)/100,y:((i*137)%100)/100,
+  r:(i%3===0)?1.3:0.8,a:0.25+((i*29)%60)/100}));
+function fitCanvas(cv,wrap){
+  const dpr=window.devicePixelRatio||1,rect=wrap.getBoundingClientRect();
+  const w=Math.max(300,Math.floor(rect.width)),h=Math.max(200,Math.floor(rect.height));
+  if(cv.width!==Math.floor(w*dpr)||cv.height!==Math.floor(h*dpr)){
+    cv.width=Math.floor(w*dpr);cv.height=Math.floor(h*dpr);}
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w,h};
+}
+function drawCanvas(jd){
+  const wrap=document.getElementById("canvasWrapper"),cv=document.getElementById("cv");
+  const {ctx,w,h}=fitCanvas(cv,wrap);
+  ctx.clearRect(0,0,w,h);
+  for(const st of STARS){ctx.fillStyle=`rgba(226,232,240,${st.a})`;
+    ctx.beginPath();ctx.arc(st.x*w,st.y*h,st.r,0,Math.PI*2);ctx.fill();}
+  // 太陽光（左から）
+  const sunGrad=ctx.createLinearGradient(0,0,w*0.45,0);
+  sunGrad.addColorStop(0,"rgba(253,224,71,0.14)");sunGrad.addColorStop(1,"rgba(253,224,71,0)");
+  ctx.fillStyle=sunGrad;ctx.fillRect(0,0,w*0.45,h);
+  ctx.strokeStyle="rgba(253,224,71,0.22)";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  for(let row=0.25;row<=0.75;row+=0.25){ctx.beginPath();
+    ctx.moveTo(14,h*row);ctx.lineTo(w*0.24,h*row);ctx.stroke();}
+  ctx.setLineDash([]);
+  ctx.fillStyle="rgba(253,224,71,0.85)";ctx.font="12px sans-serif";ctx.textAlign="left";
+  ctx.fillText("☉",14,h*0.5-8);
+  const cx=w*0.52,cy=h*0.48,minDim=Math.min(w,h);
+  const marsR=Math.max(22,minDim*0.13);
+  const phiOrbitR=Math.max(48,minDim*0.27),delOrbitR=Math.max(78,minDim*0.41);
+  ctx.lineWidth=1;
+  ctx.strokeStyle="rgba(250,204,21,0.24)";ctx.beginPath();ctx.arc(cx,cy,phiOrbitR,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle="rgba(34,211,238,0.22)";ctx.beginPath();ctx.arc(cx,cy,delOrbitR,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#d8c7f2";ctx.font="bold 13px sans-serif";
+  ctx.textAlign="right";ctx.fillText("朔",cx-delOrbitR-8,cy+4);
+  ctx.textAlign="left";ctx.fillText("望",cx+delOrbitR+8,cy+4);
+  // 火星の影（右へ）
+  const shadowGrad=ctx.createLinearGradient(cx,cy,cx+delOrbitR+30,cy);
+  shadowGrad.addColorStop(0,"rgba(2,4,10,0.72)");shadowGrad.addColorStop(1,"rgba(2,4,10,0)");
+  ctx.fillStyle=shadowGrad;ctx.beginPath();
+  ctx.moveTo(cx,cy-marsR);ctx.lineTo(cx+delOrbitR+35,cy-marsR*0.85);
+  ctx.lineTo(cx+delOrbitR+35,cy+marsR*0.85);ctx.lineTo(cx,cy+marsR);ctx.closePath();ctx.fill();
+  // 火星本体
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,marsR,0,Math.PI*2);ctx.clip();
+  const marsGrad=ctx.createRadialGradient(cx-marsR*0.45,cy-marsR*0.3,marsR*0.1,cx,cy,marsR*1.2);
+  marsGrad.addColorStop(0,"#fb923c");marsGrad.addColorStop(0.55,"#c2410c");marsGrad.addColorStop(1,"#431407");
+  ctx.fillStyle=marsGrad;ctx.fillRect(cx-marsR,cy-marsR,marsR*2,marsR*2);
+  ctx.fillStyle="rgba(67,20,7,0.35)";ctx.beginPath();
+  ctx.ellipse(cx-marsR*0.2,cy+marsR*0.1,marsR*0.35,marsR*0.2,0.3,0,Math.PI*2);ctx.fill();
+  const nightGrad=ctx.createLinearGradient(cx-marsR*0.1,cy,cx+marsR,cy);
+  nightGrad.addColorStop(0,"rgba(5,7,15,0)");nightGrad.addColorStop(0.45,"rgba(5,7,15,0.72)");
+  nightGrad.addColorStop(1,"rgba(5,7,15,0.92)");
+  ctx.fillStyle=nightGrad;ctx.fillRect(cx-marsR,cy-marsR,marsR*2,marsR*2);
+  ctx.restore();
+  ctx.strokeStyle="rgba(251,146,60,0.45)";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.arc(cx,cy,marsR,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="rgba(255,237,213,0.9)";ctx.font="10px sans-serif";ctx.textAlign="center";
+  ctx.fillText("火星",cx,cy+marsR+14);
+  const sp=satPhase(jd);
+  const drawMoon=(phase01,orbitR,radius,colorHex,label)=>{
+    const angle=Math.PI-phase01*Math.PI*2; // 位相0=朔=太陽側（左）、0.5=満（右）
+    const mx=cx+Math.cos(angle)*orbitR,my=cy-Math.sin(angle)*orbitR;
+    ctx.strokeStyle=colorHex+"44";ctx.lineWidth=1;ctx.beginPath();
+    ctx.moveTo(cx,cy);ctx.lineTo(mx,my);ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.arc(mx,my,radius,0,Math.PI*2);ctx.clip();
+    ctx.fillStyle="#1e293b";ctx.fillRect(mx-radius,my-radius,radius*2,radius*2);
+    // 輝面: 太陽側（左半分）を位相に応じて楕円で描く
+    ctx.fillStyle=colorHex;ctx.beginPath();
+    ctx.arc(mx,my,radius,Math.PI*0.5,Math.PI*1.5);ctx.fill();
+    const k=Math.cos(2*Math.PI*phase01);
+    ctx.fillStyle=(k>0)?"#1e293b":colorHex;ctx.beginPath();
+    ctx.ellipse(mx,my,Math.abs(k)*radius,radius,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle=colorHex;ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.arc(mx,my,radius,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=colorHex;ctx.font="bold 11px ui-monospace,monospace";ctx.textAlign="center";
+    ctx.fillText(label,mx,my-radius-5);
+  };
+  drawMoon(sp.phi,phiOrbitR,6,"#facc15","Ф");
+  drawMoon(sp.del,delOrbitR,5,"#22d3ee","Д");
+  // 重朔・重望ハイライト
+  const errNew=ph=>Math.min(ph,1-ph),errFull=ph=>Math.abs(ph-0.5);
+  ctx.strokeStyle="rgba(216,199,242,0.95)";ctx.lineWidth=2;
+  if(errNew(sp.phi)*P_PHI_D/SOL_DAYS<=0.015&&errNew(sp.del)*P_DEL_D/SOL_DAYS<=0.03){
+    ctx.beginPath();ctx.arc(cx-phiOrbitR,cy,14,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#e3d5f7";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+    ctx.fillText("重朔",cx-phiOrbitR,cy-20);
+  }else if(errFull(sp.phi)*P_PHI_D/SOL_DAYS<=0.015&&errFull(sp.del)*P_DEL_D/SOL_DAYS<=0.03){
+    ctx.beginPath();ctx.arc(cx+phiOrbitR,cy,14,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#e3d5f7";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+    ctx.fillText("重望",cx+phiOrbitR,cy-20);
+  }
+  const agePhi=(jd-findPhaseEvent(jd,"phi",0,-1))/SOL_DAYS;
+  const ageDel=(jd-findPhaseEvent(jd,"del",0,-1))/SOL_DAYS;
+  document.getElementById("satInfo").innerHTML=
+    `<span class="satPhi">Ф フォボス 月齢 ${agePhi.toFixed(3)} Sol／位相 ${sp.phi.toFixed(3)}／輝面 ${illum(sp.phi).toFixed(1)}%</span><br>`+
+    `<span class="satDel">Д ダイモス 月齢 ${ageDel.toFixed(3)} Sol／位相 ${sp.del.toFixed(3)}／輝面 ${illum(sp.del).toFixed(1)}%</span>`;
+}
+let orbitLabels=[],orbitGeom=null;
+function drawOrbit(jd,zone){
+  zone=zone||0;
+  const cv=document.getElementById("orbitCv"),ctx=cv.getContext("2d");
+  orbitLabels=[];
+  const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  for(const st of STARS){ctx.fillStyle=`rgba(226,232,240,${st.a*0.8})`;
+    ctx.beginPath();ctx.arc(st.x*W,st.y*H,st.r,0,Math.PI*2);ctx.fill();}
+  const cx=W/2,cy=H/2-22; orbitGeom={cx,cy,W,H}; // 冬至上の余白を詰め、離心率の上下非対称に合わせて中心を上げる
+  const a=Math.min(W,H)*0.365,e=0.0934,b=a*Math.sqrt(1-e*e);
+  const periLs=251,periAng=rad(periLs+180); // 近日点の日心黄経
+  // 楕円中心は太陽（焦点）から近日点と反対へ a*e ずれる
+  const ex=cx-Math.cos(periAng)*a*e,ey=cy+Math.sin(periAng)*a*e;
+  const pt=(ls,scale)=>{ // Ls位置の軌道上の点（scaleは半径倍率、ラベル用）
+    const th=rad(ls+180),nu=rad(ls-periLs);
+    const r=a*(1-e*e)/(1+e*Math.cos(nu))*scale;
+    return [cx+Math.cos(th)*r,cy-Math.sin(th)*r];
+  };
+  // 軌道楕円
+  ctx.strokeStyle="rgba(251,146,60,0.55)";ctx.lineWidth=1.6;ctx.beginPath();
+  for(let i=0;i<=360;i++){const [x,y]=pt(i,1);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.closePath();ctx.stroke();
+  // 太陽
+  const sunG=ctx.createRadialGradient(cx,cy,2,cx,cy,26);
+  sunG.addColorStop(0,"#fef9c3");sunG.addColorStop(0.4,"#facc15");sunG.addColorStop(1,"rgba(250,204,21,0)");
+  ctx.fillStyle=sunG;ctx.beginPath();ctx.arc(cx,cy,26,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fef08a";ctx.font="bold 17px sans-serif";ctx.textAlign="center";
+  ctx.fillText("☉ 太陽",cx,cy+44);
+  const curLs=Ls(jd);
+  // 十九中気（内周、略号付き）名前のみ大きく。次回時刻は図下リストへ。
+  const chukiItems=[];
+  for(let c=0;c<19;c++){
+    const ls=c*360/19,[x,y]=pt(ls,1),[lx,ly]=pt(ls,0.80);
+    const active=(Math.floor(curLs/(360/19))%19)===c; // 現在属する中気
+    ctx.strokeStyle=active?"#4ade80":"rgba(216,199,242,0.55)";ctx.lineWidth=active?2.8:1.2;
+    ctx.beginPath();ctx.moveTo(x,y);const [ix,iy]=pt(ls,0.90);ctx.lineTo(ix,iy);ctx.stroke();
+    ctx.fillStyle=active?"#4ade80":"rgba(216,199,242,0.95)";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font=active?"bold 23px sans-serif":"bold 20px sans-serif";
+    ctx.fillText(CHUKI[c],lx,ly);
+    const evJd=findLsEvent(jd,ls,1),evAmt=amtAt(evJd,zone);
+    const evTxt=fmtCalDateShort(evJd)+" "+(evAmt.leap?"閏":"")+String(evAmt.hour).padStart(2,"0")+":"+String(evAmt.minute).padStart(2,"0");
+    orbitLabels.push({ls,x:lx,y:ly,type:"中気",name:CHUKI[c],evJd,evTxt,evAmt:fmtCalDateTime(evJd,zone)});
+    chukiItems.push(`<li class="${active?"active":""}"><b>${CHUKI[c]}</b><span>${fmtOrbitListTxt(evJd,zone)}</span></li>`);
+  }
+  // 二十四節気（外周）名前のみ大きく。次回時刻は図下リストへ。
+  const termItems=[];
+  for(let t=0;t<24;t++){
+    const ls=t*15,[x,y]=pt(ls,1),[lx,ly]=pt(ls,t%2?1.17:1.27);
+    const active=(Math.floor(curLs/15)%24)===t; // 現在属する節気
+    ctx.strokeStyle=active?"#4ade80":"rgba(250,204,21,0.4)";ctx.lineWidth=active?2.8:1.2;
+    ctx.beginPath();ctx.moveTo(x,y);const [ox,oy]=pt(ls,1.07);ctx.lineTo(ox,oy);ctx.stroke();
+    ctx.fillStyle=active?"#4ade80":"rgba(253,224,71,0.92)";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font=active?"bold 25px sans-serif":"bold 22px sans-serif";
+    ctx.fillText(TERMS24[t],lx,ly);
+    const evJd=findLsEvent(jd,ls,1),evAmt=amtAt(evJd,zone);
+    const evTxt=fmtCalDateShort(evJd)+" "+(evAmt.leap?"閏":"")+String(evAmt.hour).padStart(2,"0")+":"+String(evAmt.minute).padStart(2,"0");
+    orbitLabels.push({ls,x:lx,y:ly,type:"節気",name:TERMS24[t],evJd,evTxt,evAmt:fmtCalDateTime(evJd,zone)});
+    termItems.push(`<li class="${active?"active":""}"><b>${TERMS24[t]}</b><span>${fmtOrbitListTxt(evJd,zone)}</span></li>`);
+  }
+  // 長軸（近日点—遠日点を結ぶ線）
+  const [ppx,ppy]=pt(periLs,1),[apx,apy]=pt(71,1);
+  ctx.strokeStyle="rgba(226,232,240,0.85)";ctx.lineWidth=2;ctx.setLineDash([8,6]);
+  ctx.beginPath();ctx.moveTo(ppx,ppy);ctx.lineTo(apx,apy);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#e2e8f0";
+  for(const [qx,qy] of [[ppx,ppy],[apx,apy]]){ctx.beginPath();ctx.arc(qx,qy,5,0,Math.PI*2);ctx.fill();}
+  // 近日点・遠日点（Ls付き）と図の向きは図中に書く
+  ctx.font="bold 17px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  // 遠日点ラベルは内周中気「鳴鳩」と重なるため太陽寄り(0.50)に置き、長軸線を背景で隠す
+  const apsisLabel=(txt,x,y)=>{const w=ctx.measureText(txt).width;
+    ctx.fillStyle="rgba(5,7,12,0.85)";ctx.beginPath();ctx.roundRect(x-w/2-7,y-13,w+14,26,8);ctx.fill();
+    ctx.fillStyle="rgba(203,213,225,0.98)";ctx.fillText(txt,x,y);};
+  let [px,py]=pt(periLs,0.42);apsisLabel("近日点 Ls251°",px,py);
+  let [ax,ay]=pt(71,0.50);apsisLabel("遠日点 Ls71°",ax,ay);
+  // 現在の火星位置
+  const [mx,my]=pt(curLs,1);
+  ctx.strokeStyle="rgba(251,146,60,0.5)";ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(mx,my);ctx.stroke();ctx.setLineDash([]);
+  const mg=ctx.createRadialGradient(mx-3,my-3,1,mx,my,11);
+  mg.addColorStop(0,"#fdba74");mg.addColorStop(0.6,"#ea580c");mg.addColorStop(1,"#7c2d12");
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,10,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#fb923c";ctx.lineWidth=1.4;ctx.stroke();
+  // 火星の丸から赤い点線を伸ばし、余白の枠に2行: 現在Ls／数値だけ
+  const infoLines=[
+    {txt:"現在Ls",font:"bold 22px sans-serif",color:"#f8fafc"},
+    {txt:`${curLs.toFixed(2)}°`,font:"bold 24px sans-serif",color:"#f8fafc"}
+  ];
+  ctx.textAlign="left";ctx.textBaseline="middle";
+  let infoW=0;
+  for(const ln of infoLines){ctx.font=ln.font;infoW=Math.max(infoW,ctx.measureText(ln.txt).width);}
+  const infoBoxW=infoW+28,infoBoxH=68;
+  const infoOnLeft=mx<cx;
+  const infoX=infoOnLeft?14:W-infoBoxW-14;
+  const infoY=Math.max(14,Math.min(H-infoBoxH-14,my-infoBoxH/2));
+  // 赤い点線（火星の丸→枠）
+  ctx.strokeStyle="rgba(248,113,113,0.95)";ctx.lineWidth=2;ctx.setLineDash([6,6]);
+  ctx.beginPath();ctx.moveTo(mx,my);
+  ctx.lineTo(infoOnLeft?infoX+infoBoxW:infoX,infoY+infoBoxH/2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="rgba(2,6,23,0.92)";
+  ctx.beginPath();ctx.roundRect(infoX,infoY,infoBoxW,infoBoxH,10);ctx.fill();
+  ctx.strokeStyle="rgba(248,113,113,0.85)";ctx.lineWidth=1.6;ctx.stroke();
+  infoLines.forEach((ln,i)=>{
+    ctx.font=ln.font;ctx.fillStyle=ln.color;
+    ctx.fillText(ln.txt,infoX+14,infoY+20+i*28);
+  });
+  // 次回時刻リストは図下legendsへ（図中は名前だけ大きく）
+  const tl=document.getElementById("termList"),cl=document.getElementById("chukiList");
+  if(tl)tl.innerHTML=termItems.join("");
+  if(cl)cl.innerHTML=chukiItems.join("");
+}
+function render(jd){
+  const months=buildCalendar(jd+800);
+  const sol=solCoord(jd);
+  const m=findMonth(months,Math.floor(sol));
+  const dayInMonth=Math.floor(sol)-m.start;
+  const frac=mod(sol,1);
+  const lonRaw=parseFloat(document.getElementById("lon").value)||0;
+  const lon=normalizeLon(lonRaw);
+  const zone=Math.max(-12,Math.min(12,Math.round(lon/15)));
+  // 主表示は火点AMT（閏時判定込み）。併記はNASA間延び時間MTCとJST。
+  // 火点を切り替えると帯が変わり、火点AMT・太陽時角・太陽高度等が連動して変わる。
+  const amt=amtAt(jd,zone);
+  const amtAiry=amtAt(jd,0);
+  const mtcH=frac*24;
+  const ls=Ls(jd);
+  const term24=TERMS24[Math.floor(ls/15)%24];
+  const chukiIdx=Math.floor(ls/(360/19))%19;
+  const totalSol=Math.floor(sol);
+  const isLeapHour=amt.leap; // 全球一意の原子時枠判定（amtAt内）
+  const monthLabel=(m.leap?"閏":"")+m.monthNum+"月";
+  // 紀・年入力欄を表示中の暦に同期する（入力中は上書きしない）
+  const eraInput=document.getElementById("eraInput"),yearInput=document.getElementById("yearInput");
+  if(eraInput&&document.activeElement!==eraInput)eraInput.value=m.era;
+  if(yearInput&&document.activeElement!==yearInput)yearInput.value=m.yearInEra;
+  // 含む中気は七曜表見出しと四階層・月セルの両方で使う（判定は一箇所だけ）
+  const containedChuki=[];
+  for(let c=0;c<19;c++){
+    const a=m.lsStart,b=m.lsStart+mod(m.lsEnd-m.lsStart,360);
+    let cc=c*360/19; if(cc<a)cc+=360;
+    if(cc>=a&&cc<b)containedChuki.push(CHUKI[c]);
+  }
+  const chukiLabel=containedChuki.length?containedChuki.join("・")+"月":"無中気月";
+  const calTitle=document.getElementById("calTitle");
+  if(calTitle){
+    // 七曜表見出し: 紀・年・月（大中小）｛含む中気名＋月／無中気月｝通算月・干支宿
+    const sizeChar=m.len>=35?"大":m.len===34?"中":"小";
+    calTitle.textContent=`—— 第${m.era}紀 ${m.yearInEra}年 ${monthLabel}（${sizeChar}）${chukiLabel} 通算${m.idx} ${ganzhi(m.idx)}日${MANSION[mod(m.idx,28)]}の月`;
+  }
+  // 主要火点の現在時一覧。ボタン自体は一度だけ作り、以後は文字だけ更新する。
+  // 再生中の毎秒再描画でもクリック先の要素が差し替わらない。
+  const siteTimesEl=document.getElementById("siteTimes");
+  if(!siteTimesEl.querySelector(".siteTime")){
+    siteTimesEl.insertAdjacentHTML("beforeend",SITES.map(site=>
+      `<button type="button" class="siteTime" data-site-lon="${site.lon}" aria-pressed="false" title="${site.name}に切り替え">`+
+      `<span class="siteName"></span><span class="siteAmt"></span><span class="siteMeta"></span></button>`
+    ).join(""));
+  }
+  siteTimesEl.querySelectorAll(".siteTime").forEach((btn,i)=>{
+    const site=SITES[i];
+    const siteZone=Math.max(-12,Math.min(12,Math.round(site.lon/15)));
+    const siteAmt=amtAt(jd,siteZone);
+    const active=site.lon===lon;
+    btn.classList.toggle("active",active);
+    btn.setAttribute("aria-pressed",String(active));
+    btn.querySelector(".siteName").textContent=site.name+(active?"（選択中）":"");
+    btn.querySelector(".siteAmt").textContent=siteAmt.textFrac;
+    btn.querySelector(".siteMeta").textContent=
+      `東経 ${site.lon.toFixed(2)}°／帯${siteZone>=0?"+":""}${siteZone}標準時${siteAmt.leap?"／⚡無気時（閏時）":""}`;
+  });
+  // 見出しは選択中火点／東経と帯、現在時かシミュレーション時か、
+  // 通算時番号と干支曜宿を動的に示す。
+  const siteSelMain=SITES.find(site=>Math.abs(site.lon-lon)<1e-6);
+  const sitesTitle=document.getElementById("sitesTitle");
+  if(sitesTitle){
+    const where=siteSelMain?`観測火点${siteSelMain.name}`:`観測火点 東経${lon}°`;
+    const when=curJd?`シミュレーション時（${playbackState()}）`:"現在時";
+    const totalHourTitle=atomicFrameIndex(jd)-atomicFrameIndex(EPOCH_JD);
+    sitesTitle.textContent=`${where}帯${zone>=0?"+":""}${zone}の${when}（第${totalHourTitle} ${ganzhi(totalHourTitle)}${YAO[mod(totalHourTitle,7)]}${MANSION[mod(totalHourTitle,28)]}の時）`;
+  }
+  // 観測火点選択プルダウン（東経15°刻み）を現在の帯に同期する。
+  // 操作中（フォーカス中）は上書きしない。
+  const zoneSelectEl=document.getElementById("zoneSelect");
+  if(zoneSelectEl&&document.activeElement!==zoneSelectEl){
+    zoneSelectEl.value=String(zone*15);
+  }
+  const curTermJdMain=findLsEvent(jd,(Math.floor(ls/15)*15)%360,-1);
+  const nextTermJdMain=findLsEvent(jd,((Math.floor(ls/15)+1)*15)%360,1);
+  const curChukiJdMain=findLsEvent(jd,(chukiIdx*(360/19))%360,-1);
+  const nextChukiJdMain=findLsEvent(jd,((chukiIdx+1)*(360/19))%360,1);
+  // 節気・中気の開始時刻からの経過Sol数（小数2桁）
+  const termDay=((jd-curTermJdMain)/SOL_DAYS).toFixed(2);
+  const chukiDay=((jd-curChukiJdMain)/SOL_DAYS).toFixed(2);
+  const prevDoubleJdMain=findDouble(jd,0,-1);
+  const nextDoubleJdMain=findDouble(jd,0,1);
+  const prevDoubleFullJdMain=findDouble(jd,0.5,-1);
+  const nextDoubleFullJdMain=findDouble(jd,0.5,1);
+  // ワープ差分は各ボタン内に符号付き数値のみで表示する（単位は書かない）。
+  // ボタン要素自体は差し替えず数値だけ更新し、クリック可能性を維持する。
+  document.querySelectorAll("#warps button[data-warp]").forEach(btn=>{
+    const w=warps[Number(btn.dataset.warp)];
+    const targetJd=w[1]==="double"
+      ?(w[2]===0?(w[3]<0?prevDoubleJdMain:nextDoubleJdMain)
+                :(w[3]<0?prevDoubleFullJdMain:nextDoubleFullJdMain))
+      :findPhaseEvent(jd,w[1],w[2],w[3]);
+    const diff=(targetJd-jd)/SOL_DAYS;
+    const diffEl=btn.querySelector(".warpDiff");
+    if(diffEl)diffEl.textContent=(diff>=0?"+":"")+diff.toFixed(2);
+  });
+  const mainSiteName=siteSelMain?siteSelMain.name:"手入力経度";
+  const hourAngleDeg=(mod(mtcH+lon/15+eotDeg(jd)*4/60,24)-12)*15;
+  const siteMain=SITES.find(site=>Math.abs(site.lon-lon)<1e-6);
+  const latMain=siteMain?siteMain.lat:0;
+  document.getElementById("main").innerHTML=
+    `<div class="mainHead"><div class="clockGroup">`+
+    `<span class="dateTime"><span class="big">第${m.era}紀 ${m.yearInEra}年 ${monthLabel} ${dayInMonth}日</span>`+
+    `<span class="big"><span id="mainAmt">${amt.textFrac}</span><span id="mainLeap">${isLeapHour?" ⚡":""}</span></span></span>`+
+    `</div><div class="mainSiteLine"><span class="mainSite">火点: ${mainSiteName}帯${zone>=0?"+":""}${zone}標準時 ${leapDayNote(jd,zone)}</span></div></div>`+
+    `<p class="subClock">NASA間延び時間 MTC <b id="mainMtc">${fmtMtcClock(mtcH,true)}（${mtcH.toFixed(3)}h）</b>／JST <b id="mainJst">${fmtJSTFrac(jd)}</b></p>`+
+    `<div class="metaGrid"><p>Ls ${ls.toFixed(2)}°</p>`+
+    `<p>今月の重朔: ${fmtEventAmt(m.event.jd,zone)}（フォボス誤差 ${m.event.errTrue.toFixed(1)}分）</p></div>`+
+    `<div class="progress" title="月内 ${dayInMonth} / ${m.len}日"><i style="width:${(dayInMonth/m.len*100).toFixed(1)}%"></i></div>`+
+    `<div class="kpiGrid"><div class="kpi"><b>前重朔より ${((jd-prevDoubleJdMain)/SOL_DAYS).toFixed(2)} Sol</b><span>前重朔 ${fmtEventAmt(prevDoubleJdMain,zone)}</span><span class="nextSol">次重朔まで ${((nextDoubleJdMain-jd)/SOL_DAYS).toFixed(2)} Sol</span><span>次重朔 ${fmtEventAmt(nextDoubleJdMain,zone)}</span></div>`+
+    `<div class="kpi"><b>${CHUKI[chukiIdx]}（中気${chukiIdx}）より ${chukiDay} Sol</b><span>開始 ${fmtCalDateTime(curChukiJdMain,zone)}</span><span class="nextSol">次中気 ${CHUKI[(chukiIdx+1)%19]}（中気${(chukiIdx+1)%19}）まで ${((nextChukiJdMain-jd)/SOL_DAYS).toFixed(2)} Sol</span><span>次中気 ${fmtCalDateTime(nextChukiJdMain,zone)}</span></div>`+
+    `<div class="kpi"><b>${term24}（Ls${(Math.floor(ls/15)%24)*15}°）より ${termDay} Sol</b><span>開始 ${fmtCalDateTime(curTermJdMain,zone)}</span><span class="nextSol">次節気 ${TERMS24[(Math.floor(ls/15)+1)%24]}（Ls${((Math.floor(ls/15)+1)%24)*15}°）まで ${((nextTermJdMain-jd)/SOL_DAYS).toFixed(2)} Sol</span><span>次節気 ${fmtCalDateTime(nextTermJdMain,zone)}</span></div>`+
+    `<div class="kpi"><b>前重望より ${((jd-prevDoubleFullJdMain)/SOL_DAYS).toFixed(2)} Sol</b><span>前重望 ${fmtEventAmt(prevDoubleFullJdMain,zone)}</span><span class="nextSol">次重望まで ${((nextDoubleFullJdMain-jd)/SOL_DAYS).toFixed(2)} Sol</span><span>次重望 ${fmtEventAmt(nextDoubleFullJdMain,zone)}</span></div></div>`+
+    `<p class="note">時刻は全て選択中火点の現地時間（閏時判定込み）です。併記のJSTとNASA間延び時間MTCのみ例外です。</p>`;
+  // スティッキー表示（紀〜秒の1行）にも同じ日付・時刻を同期する
+  const stickyDateEl=document.getElementById("stickyDate");
+  if(stickyDateEl)stickyDateEl.textContent=`第${m.era}紀 ${m.yearInEra}年 ${monthLabel} ${dayInMonth}日`;
+  const stickyAmtEl=document.getElementById("stickyAmt");
+  if(stickyAmtEl)stickyAmtEl.textContent=amt.textFrac;
+  const stickyLeapEl=document.getElementById("stickyLeap");
+  if(stickyLeapEl)stickyLeapEl.textContent=isLeapHour?" ⚡":"";
+  const stickySiteEl=document.getElementById("stickySite");
+  if(stickySiteEl)stickySiteEl.textContent=`火点: ${mainSiteName}帯${zone>=0?"+":""}${zone}標準時 ${leapDayNote(jd,zone)}`;
+  const stickyCoordEl=document.getElementById("stickyCoord");
+  if(stickyCoordEl)stickyCoordEl.textContent=`東経 ${lon.toFixed(2)}°／緯度 ${latMain.toFixed(2)}°`;
+  const stickyStateEl=document.getElementById("stickyState");
+  if(stickyStateEl){stickyStateEl.textContent="● "+(curJd?("シミュレーション時刻 "+playbackState()):"現在時刻 表示中");stickyStateEl.classList.toggle("sim",!!curJd);}
+  // フロー共有URL横の併記（JST／MTC、目立たない表示）。停止中ワープでも全体再描画で同期する
+  const flowJstEl=document.getElementById("flowJst");
+  if(flowJstEl)flowJstEl.textContent=fmtJSTFrac(jd);
+  const flowMtcEl=document.getElementById("flowMtc");
+  if(flowMtcEl)flowMtcEl.textContent=fmtMtcClock(mtcH,true);
+  updateStickyClock();
+  // 月カレンダー（同一月・同一日では再構築しない＝クリック先が消えない）
+  const calKey=m.idx+"-"+dayInMonth+"-z"+zone;
+  if(render._calKey!==calKey){
+  let html=`<table><tr>${"日月火水木金土".split("").map(d=>`<th>${d}</th>`).join("")}</tr><tr>`;
+  const firstDow=mod(m.start,7);
+  for(let i=0;i<firstDow;i++)html+="<td></td>";
+  for(let d=0;d<m.len;d++){
+    const dow=mod(m.start+d,7);
+    if(d>0&&dow===0)html+="</tr><tr>";
+    const cls=[d===dayInMonth?"today selected":"",d===0?"syzygy":""].join(" ");
+    const dayStartJd=jdFromSolCoord(m.start+d);
+    const ls0=LsCont(dayStartJd),ls1=LsCont(jdFromSolCoord(m.start+d+1));
+    const tB=Math.ceil(ls0/15-1e-9)*15,cB=Math.ceil(ls0/(360/19)-1e-9)*(360/19);
+    // 節気・中気マーカーには、選択中火点のAMT（閏時判定込み）で時刻を書き入れる。
+    const amtShort=evJd=>{const a=amtAt(evJd,zone);
+      return {short:a.hourStr+String(a.minute).padStart(2,"0")+"分",full:a.textPlain};};
+    const marks=[];
+    {
+      if(d===0)marks.push(`<span class="calMark">🌑重朔</span>`);
+      if(tB<ls1-1e-9){const evJd=jdAtLsCont(tB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
+        marks.push(`<span class="calMark" title="節気 ${TERMS24[mod(Math.round(tB/15),24)]}（Ls ${mod(tB,360).toFixed(1)}°）${a.full}">◇${TERMS24[mod(Math.round(tB/15),24)]} <span class="calTime">${a.short}</span></span>`);}
+      if(cB<ls1-1e-9){const evJd=jdAtLsCont(cB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
+        marks.push(`<span class="calMark" title="中気 ${CHUKI[mod(Math.round(cB/(360/19)),19)]}（Ls ${mod(cB,360).toFixed(1)}°）${a.full}">◆${CHUKI[mod(Math.round(cB/(360/19)),19)]} <span class="calTime">${a.short}</span></span>`);}
+    }
+    html+=`<td class="${cls}" data-day="${d}" tabindex="0" role="button" aria-selected="${d===dayInMonth}" aria-label="${monthLabel} ${d}日へ移動" title="クリックでこの日へ移動" style="cursor:pointer">${d} <small>${ganzhi(m.start+d)}${MANSION[mod(m.start+d,28)]}</small>${marks.join("")}</td>`;
+  }
+  html+="</tr></table>";
+  document.getElementById("cal").innerHTML=html;
+  render._calKey=calKey; // 描画成功後にのみ確定（初回失敗時に再描画を塞がない）
+  }
+
+  drawCanvas(jd);
+  drawOrbit(jd,zone);
+  const sp=satPhase(jd);
+  const leapKey=Math.floor(jd*24)+"/"+zone+"/"+mainSiteName;
+  if(render._leapKey!==leapKey){render._leapKey=leapKey;
+  // 共通情報（火点・帯）は見出しに一度だけ。各行は暦日付と閏時のみ。
+  // 過去2件（薄表示）＋次7件を時系列に並べる。
+  const nextLeapJd=findLeap(jd,1);
+  const nextLeapHour=atomicFrameIndex(nextLeapJd)-atomicFrameIndex(EPOCH_JD);
+  document.getElementById("leapTitle").textContent=
+    `無気時トラッカー—次の閏時は${fmtCalDateShort(nextLeapJd)} ${amtAt(nextLeapJd,zone).hourStr} 第${nextLeapHour} ${ganzhi(nextLeapHour)}${YAO[mod(nextLeapHour,7)]}${MANSION[mod(nextLeapHour,28)]}の時`;
+  let leapHtml=`<p class="note">火点: ${mainSiteName}（帯${zone>=0?"+":""}${zone}標準時）／過去2件・次7件</p><ul>`;
+  const pastLeaps=[];let pt=jd;
+  for(let i=0;i<2;i++){pt=findLeap(pt,-1);pastLeaps.unshift(pt);}
+  for(const lt of pastLeaps)leapHtml+=`<li><button type="button" class="pastLeap" data-leap="${lt}" title="過去の閏時へ移動">⚡${fmtCalDateShort(lt)} ${amtAt(lt,zone).hourStr}</button></li>`;
+  let lt=jd;
+  for(let i=0;i<7;i++){lt=findLeap(lt,1);leapHtml+=`<li><button type="button" data-leap="${lt}">⚡${fmtCalDateShort(lt)} ${amtAt(lt,zone).hourStr}</button></li>`;}
+  document.getElementById("leapList").innerHTML=leapHtml+"</ul>";
+  }
+
+  // ===== メイン一体化: 旧版互換四階層セル等 =====
+  try{
+    const lat=latMain; // 緯度は四階層見出し行の表示と同一の値を使う（重複定義しない）
+    const decl=Math.asin(Math.sin(EPS)*Math.sin(rad(ls)))*180/Math.PI;
+    const eotDegVal=eotDeg(jd);
+    const eotMin=eotDegVal*4;
+    const lastH=mod(mtcH+lon/15+eotMin/60,24);
+    const hourAngle=rad((lastH-12)*15);
+    const sinAlt=Math.sin(rad(lat))*Math.sin(rad(decl))+Math.cos(rad(lat))*Math.cos(rad(decl))*Math.cos(hourAngle);
+    const alt=Math.asin(Math.max(-1,Math.min(1,sinAlt)))*180/Math.PI;
+    const az=mod(Math.atan2(Math.sin(hourAngle),Math.cos(hourAngle)*Math.sin(rad(lat))-Math.tan(rad(decl))*Math.cos(rad(lat)))*180/Math.PI+180,360);
+    const omega=((Ls(jd+SOL_DAYS/2)-Ls(jd-SOL_DAYS/2)+540)%360-180); // °/Sol
+    const yearMonths=months.filter(x=>x.year===m.year).length;
+    const sizeLabel=m.len>=35?"大の月":m.len===34?"中の月":"小の月";
+    const totalHour=atomicFrameIndex(jd)-atomicFrameIndex(EPOCH_JD);
+    const tier=(title,idx,stem,note)=>`<div class="tier"><div class="note">${title} #${idx}</div><b>${stem}</b><div class="note">${note}</div></div>`;
+    const stemOf=n=>ganzhi(n)+YAO[mod(n,7)]+MANSION[mod(n,28)];
+    document.getElementById("tierTop").innerHTML=
+     `<h3 class="tierHead"><span class="badge${curJd?" sim":""}">${curJd?("シミュレーション時刻 "+playbackState()):"現在時刻 表示中"}</span><span class="hourAngleEllipse" title="太陽時角（目安）"><span class="haLabel">太陽時角</span><span id="mainHourAngle">${hourAngleDeg.toFixed(2)}°</span></span><span class="siteCoord">東経 ${lon.toFixed(2)}°／緯度 ${latMain.toFixed(2)}°</span></h3>`+
+     `<div class="tierGrid">`+
+     tier("年",m.year,stemOf(m.year),`${yearMonths===20?"閏年(20ヶ月)":"平年(19ヶ月)"}`)+
+     tier("月",m.idx,stemOf(m.idx),`${sizeLabel} (${m.len} Sol)・${chukiLabel}`)+
+     tier("Sol",totalSol,stemOf(totalSol),`月内 ${dayInMonth} / ${m.len}日`)+
+     tier("時",totalHour,stemOf(totalHour),isLeapHour?"無気時（視太陽時境界通過なし）":"有気時・視太陽時角通過")+
+     `</div>`;
+    document.getElementById("legacyDetail").innerHTML=
+     (zone!==0?`<p>エアリー0（本初） ${amtAiry.text}</p>`:"")+
+     `<h3>テレメトリ</h3><div class="telGrid">`+
+     `<div>均時差目安<b> ${eotMin>=0?"+":""}${eotMin.toFixed(2)}分</b><br><span class="note">${eotDegVal.toFixed(3)}°</span></div>`+
+     `<div>太陽赤緯<b> ${decl.toFixed(2)}°</b><br><span class="note">高度 ${alt.toFixed(1)}°／方位 ${az.toFixed(1)}°（目安）</span></div>`+
+     `<div>JD_TDB<b> ${jd.toFixed(4)}</b></div>`+
+     `<div>Ls速度<b> ${omega.toFixed(4)} °/Sol</b></div>`+
+     `<div>MSD<b> ${msd(jd).toFixed(4)}</b></div>`+
+     `</div>`;
+  }catch(err){document.getElementById("legacyDetail").textContent="一体化表示エラー: "+err.message;}
+  document.getElementById("detail").innerHTML=
+    `<p class="note">上元 JD_TDB ${EPOCH_JD}（Ls約1.09°・エアリー0（本初）正午近傍、真位相モデルでフォボス誤差約−1.2分の重朔、緯度−3.8°〜−3.5°で重日食成立、モデル内定義）。`+
+    `較正: J2000真位相フォボス${PHASE0_PHI}・ダイモス${PHASE0_DEL}、潮汐加速項込み。`+
+    `日付判定は日付変更線（東経180°）、暦日はエアリー0（本初）正子基準で全球一意。`+
+    `閏時は全球一意の原子時枠。潮汐加速の不確定性により上元の実天位相は特定できない。月首は真位相の重朔で選定し（月長32〜37 Sol）、上元は月#0の0日。紀は90年固定で閏日はない。</p>`;
+}
+let curJd=null,playing=false,lastReal=Date.now();
+function nowJd(){return Date.now()/86400000+2440587.5+69.184/86400;}
+function playbackState(){if(!playing)return "停止中";return parseFloat(document.getElementById("speed").value)<0?"逆再生中":"再生中";}
+function tick(){try{render(curJd||nowJd());}catch(e){document.getElementById("status").textContent="エラー: "+e.message;console.error(e);}}
+function feedback(msg){document.getElementById("status").textContent=msg;}
+const steps=[["-1年",-668.5921],["-1月",-34.247],["-1Sol",-1],["-1時間",-1/24],["+1時間",1/24],["+1Sol",1],["+1月",34.247],["+1年",668.5921]];
+document.getElementById("steps").innerHTML=steps.map((s,i)=>`<button type="button" data-step="${i}">${s[0]}</button>`).join(" ");
+document.getElementById("warpNum").innerHTML=Array.from({length:99},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+// 4列×3行: 1行目Ф、2行目Д、3行目重朔・重望（各行 朔◀▶・望◀▶）
+const warps=[["Ф朔◀","phi",0,-1],["Ф朔▶","phi",0,1],["Ф望◀","phi",0.5,-1],["Ф望▶","phi",0.5,1],
+["Д朔◀","del",0,-1],["Д朔▶","del",0,1],["Д望◀","del",0.5,-1],["Д望▶","del",0.5,1],
+["重朔◀","double",0,-1],["重朔▶","double",0,1],["重望◀","double",0.5,-1],["重望▶","double",0.5,1]];
+document.getElementById("warps").innerHTML=warps.map((w,i)=>`<button type="button" class="${w[1]==="phi"?"warpPhi":w[1]==="del"?"warpDel":"warpDouble"}" data-warp="${i}"><span class="warpName">${w[0]}</span> <span class="warpDiff"></span></button>`).join(" ");
+// イベント委譲: 再描画でボタンが差し替わってもクリックが効く。
+// 個別onclick登録に依存しないため、生成直後のボタン・セルでも確実に反応する。
+document.addEventListener("click",e=>{
+  const el=e.target.closest("button,[data-day]");
+  if(!el)return;
+  const label=el.textContent.trim().slice(0,24);
+  try{
+    if(el.id==="nowBtn"){curJd=null;playing=false;document.getElementById("speed").value="1";document.getElementById("playBtn").textContent="再生";}
+    else if(el.id==="epochBtn"){curJd=EPOCH_JD;}
+    else if(el.id==="shareBtn"){const jd=curJd||nowJd();location.hash="jd="+jd.toFixed(5)+"&lon="+document.getElementById("lon").value;const url=location.href;const done=ok=>feedback(ok?"共有URLをコピーしました":"共有URLをアドレス欄に設定しました（コピー不可）");if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>done(true),()=>done(false));}else{try{const ta=document.createElement("textarea");ta.value=url;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();done(ok);}catch(e){done(false);}}return;}
+    else if(el.id==="jumpBtn"){
+      const v=document.getElementById("jump").value;
+      if(!v){feedback("日時を入力してください");return;}
+      curJd=new Date(v+(v.length===16?":00+09:00":"+09:00")).getTime()/86400000+2440587.5+69.184/86400;
+    }
+    else if(el.id==="playBtn"){
+      if(!curJd)curJd=nowJd();playing=!playing;lastReal=Date.now();
+      el.textContent=playing?"停止":"再生";
+    }
+    else if(el.id==="prevEra"){stepEraYear(-1,0);return;}
+    else if(el.id==="nextEra"){stepEraYear(1,0);return;}
+    else if(el.id==="prevYear"){stepEraYear(0,-1);return;}
+    else if(el.id==="nextYear"){stepEraYear(0,1);return;}
+    else if(el.id==="eraYearWarpBtn"){
+      warpToEraYear(parseFloat(document.getElementById("eraInput").value),
+                    parseFloat(document.getElementById("yearInput").value));return;
+    }
+    else if(el.id==="prevChuki"||el.id==="nextChuki"||el.id==="prevTerm"||el.id==="nextTerm"){
+      // 前/次の中気・節気の時刻へワープ。ちょうどその時刻にいる場合は
+      // 同じ中気・節気へ戻らず、1つ前/次の中気・節気へ進む。
+      const isChuki=el.id==="prevChuki"||el.id==="nextChuki";
+      const dir=(el.id==="prevChuki"||el.id==="prevTerm")?-1:1;
+      const jd=curJd||nowJd(),step=isChuki?360/19:15,k=Ls(jd)/step;
+      const idx=dir>0?Math.floor(k+1e-9)+1:Math.ceil(k-1e-9)-1;
+      curJd=findLsEvent(jd,mod(idx*step,360),dir);
+      tick();
+      feedback((dir>0?"次":"前")+(isChuki?"中気 ":"節気 ")+
+        (isChuki?CHUKI[mod(idx,19)]:TERMS24[mod(idx,24)])+"へ移動しました");
+      return;
+    }
+    else if(el.id==="prevLeap"){curJd=findLeap(curJd||nowJd(),-1);}
+    else if(el.id==="nextLeap"){curJd=findLeap(curJd||nowJd(),1);}
+    else if(el.id==="thisMonth"){
+      // 今月: 七曜表を確実に再描画し、現在時刻のまま流し続ける（停止しない）。
+      // 停止中・再生中・現在時刻モードのいずれでも現在時刻モードへ戻す。
+      curJd=null;playing=false;
+      document.getElementById("speed").value="1";
+      render._calKey=null; // 初回未描画でも今月で必ず七曜表を出す
+      document.getElementById("playBtn").textContent="再生";
+    }
+    else if(el.id==="prevMonth"||el.id==="nextMonth"){
+      const dir=el.id==="prevMonth"?-1:1;
+      const jd=curJd||nowJd(),ms=buildCalendar(jd+2000),m=findMonth(ms,Math.floor(solCoord(jd)));
+      const t=ms[Math.min(ms.length-1,Math.max(0,m.idx+dir))];
+      curJd=jdFromSolCoord(t.start+Math.min(Math.floor(solCoord(jd))-m.start,t.len-1)+mod(solCoord(jd),1));
+    }
+    else if(el.id==="warpBefore"||el.id==="warpAfter"){
+      // カスタム相対ワープ: 正負×前後で二重に符号を選べる（−×前＝後）。
+      const sign=parseFloat(document.getElementById("warpSign").value);
+      const num=parseFloat(document.getElementById("warpNum").value);
+      const unit=document.getElementById("warpUnit").value;
+      const unitSol={era:90*668.5921,year:668.5921,month:34.247,day:1,hour:1/24,minute:1/1440}[unit];
+      const dir=(el.id==="warpBefore"?-1:1)*sign;
+      curJd=(curJd||nowJd())+dir*num*unitSol*SOL_DAYS;
+    }
+    else if(el.dataset.step!==undefined){
+      curJd=(curJd||nowJd())+steps[parseInt(el.dataset.step)][1]*SOL_DAYS;
+    }
+    else if(el.dataset.warp!==undefined){
+      const w=warps[parseInt(el.dataset.warp)],jd=curJd||nowJd();
+      curJd=w[1]==="double"?findDouble(jd,w[2],w[3]):findPhaseEvent(jd,w[1],w[2],w[3]);
+    }
+    else if(el.dataset.leap!==undefined){curJd=parseFloat(el.dataset.leap);}
+    else if(el.dataset.day!==undefined){
+      const jd=curJd||nowJd(),ms=buildCalendar(jd+800),m=findMonth(ms,Math.floor(solCoord(jd)));
+      const d=Math.min(parseInt(el.dataset.day),m.len-1);
+      curJd=jdFromSolCoord(m.start+d+mod(solCoord(jd),1));
+      playing=false;document.getElementById("playBtn").textContent="再生";
+      tick();
+      feedback(`第${m.era}紀 ${m.yearInEra}年 ${(m.leap?"閏":"")+m.monthNum}月 ${d}日を選択しました`);
+      return;
+    }
+    else if(el.dataset.siteLon!==undefined){
+      const siteLon=parseFloat(el.dataset.siteLon);
+      const site=SITES.find(s=>s.lon===siteLon);
+      document.getElementById("lon").value=siteLon;
+      tick();
+      feedback((site?site.name:"火点")+"に切り替えました");
+      return;
+    }
+    else return;
+    tick();
+    feedback(label+" を実行しました");
+  }catch(err){feedback("エラー: "+err.message);console.error(err);}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="speed"){
+    // 速度を選択したら、その速度で再生を始める（再生ボタン押し直し不要）。
+    if(!curJd)curJd=nowJd();
+    playing=true;lastReal=Date.now();lastFullRender=Date.now();
+    document.getElementById("playBtn").textContent="停止";
+    tick();
+    feedback("×"+e.target.value+"で"+(parseFloat(e.target.value)<0?"逆再生":"再生")+"を開始しました");
+  }
+  else if(e.target.id==="lon"){tick();}
+  else if(e.target.id==="zoneSelect"){
+    const zoneLon=parseFloat(e.target.value);
+    document.getElementById("lon").value=zoneLon;
+    tick();
+    const z=Math.round(zoneLon/15);
+    feedback(`東経${zoneLon}°・帯${z>=0?"+":""}${z}へ飛びました`);
+  }
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="lon"){tick();} // 経度手入力でもAMT・太陽時角等を即時連動させる
+});
+
+// 公転図ワープ: ラベル近傍クリックでその節気/中気のLsへ、それ以外はクリック位置のLsへ。
+// 通常クリック=次回、Shift+クリック=前回。ボタン委譲とは独立にcanvasへ直接登録する。
+(function(){
+  const cv=document.getElementById("orbitCv");
+  const toCanvas=e=>{const r=cv.getBoundingClientRect();
+    return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height,r];};
+  const pick=e=>{
+    const [x,y,r]=toCanvas(e);
+    let best=null,bd=1e9;
+    for(const L of orbitLabels){const d=Math.hypot(L.x-x,L.y-y);if(d<bd){bd=d;best=L;}}
+    const thresh=46*cv.width/Math.max(r.width,1); // 表示上おおむね46px以内
+    if(best&&bd<=Math.max(thresh,34))return{ls:best.ls,label:best.type+" "+best.name+(best.evAmt?"（次回 "+best.evAmt+"）":"")};
+    if(!orbitGeom)return null;
+    const ang=Math.atan2(-(y-orbitGeom.cy),x-orbitGeom.cx)*180/Math.PI;
+    const ls=mod(ang-180,360);
+    return{ls,label:"Ls "+ls.toFixed(1)+"°"};
+  };
+  cv.addEventListener("click",e=>{
+    try{const p=pick(e);if(!p)return;
+      const dir=e.shiftKey?-1:1;
+      curJd=findLsEvent(curJd||nowJd(),p.ls,dir);
+      playing=false;document.getElementById("playBtn").textContent="再生";
+      tick();feedback("公転図ワープ: "+p.label+"（Ls "+p.ls.toFixed(2)+"°）の"+(dir>0?"次回":"前回")+"へ移動しました");
+    }catch(err){feedback("エラー: "+err.message);console.error(err);}
+  });
+  const popup=document.getElementById("orbitPopup");
+  cv.addEventListener("mousemove",e=>{
+    const p=pick(e);if(!p||!popup)return;
+    popup.textContent="クリックで "+p.label+"（Ls "+p.ls.toFixed(2)+"°）の次回へワープ／Shift+クリックで前回へ";
+    const wrap=cv.parentElement.getBoundingClientRect();
+    let x=e.clientX-wrap.left+14,y=e.clientY-wrap.top+14;
+    popup.classList.add("show");
+    x=Math.min(x,Math.max(4,wrap.width-popup.offsetWidth-6));
+    y=Math.min(y,Math.max(4,wrap.height-popup.offsetHeight-6));
+    popup.style.left=x+"px";popup.style.top=y+"px";
+  });
+  cv.addEventListener("mouseleave",()=>{if(popup)popup.classList.remove("show");});
+})();
+try{const h=new URLSearchParams(location.hash.slice(1));const hj=parseFloat(h.get("jd"));if(isFinite(hj))curJd=hj;const hl=parseFloat(h.get("lon"));if(isFinite(hl))document.getElementById("lon").value=hl;}catch(e){}
+tick();
+document.addEventListener("keydown",e=>{
+  if(e.target.id==="eraInput"||e.target.id==="yearInput"){
+    if(e.key==="Enter"){e.preventDefault();document.getElementById("eraYearWarpBtn").click();}
+    return;
+  }
+  const dayCell=e.target.closest?e.target.closest("[data-day]"):null;
+  if(dayCell&&(e.key==="Enter"||e.key===" ")){e.preventDefault();dayCell.click();return;}
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==="ArrowRight"){curJd=(curJd||nowJd())+SOL_DAYS;tick();feedback("+1Sol");}
+  else if(e.key==="ArrowLeft"){curJd=(curJd||nowJd())-SOL_DAYS;tick();feedback("-1Sol");}
+  else if(e.key===" "){e.preventDefault();document.getElementById("playBtn").click();}});
+window.addEventListener("resize",()=>{tick();updateStickyClock();});
+window.addEventListener("scroll",()=>updateStickyClock(),{passive:true});
+// メインの紀〜秒1行がスティッキーヘッダーの下に隠れたら、
+// 同じ1行をヘッダー直下にフローティング表示する（本体が見える間は隠す＝重複なし）。
+// ヘッダー高さは実測してCSS変数に入れるので、折り返しで高さが変わっても競合しない。
+function updateStickyClock(){
+  const bar=document.getElementById("stickyClock");if(!bar)return;
+  const header=document.querySelector("header");
+  const headerH=header?header.offsetHeight:0;
+  document.documentElement.style.setProperty("--headerH",headerH+"px");
+  const head=document.querySelector(".mainHead");
+  bar.classList.toggle("show",!!head&&head.getBoundingClientRect().bottom<=headerH+4);
+}
+// 100ms更新: メイン時刻（秒の小数）は文字だけを書き換える軽量更新にし、
+// DOM要素を差し替えないためクリック・タップを妨げない。
+// 全体再描画は現在時刻モードでは分が変わった時、再生中は1秒ごとに行う。
+function updateMainClock(jd){
+  const el=document.getElementById("mainAmt");if(!el)return;
+  const lonRaw=parseFloat(document.getElementById("lon").value)||0;
+  const lon=normalizeLon(lonRaw);
+  const zone=Math.max(-12,Math.min(12,Math.round(lon/15)));
+  const amt=amtAt(jd,zone);
+  el.textContent=amt.textFrac;
+  const leapEl=document.getElementById("mainLeap");
+  if(leapEl)leapEl.innerHTML=amt.leap?" ⚡":"";
+  // スティッキー表示の時刻も100ms更新に追随させる（文字の書き換えのみ）
+  const stickyAmtEl=document.getElementById("stickyAmt");
+  if(stickyAmtEl)stickyAmtEl.textContent=amt.textFrac;
+  const stickyLeapEl=document.getElementById("stickyLeap");
+  if(stickyLeapEl)stickyLeapEl.textContent=amt.leap?" ⚡":"";
+  const mtcH=mod(solCoord(jd),1)*24;
+  const haEl=document.getElementById("mainHourAngle");
+  if(haEl)haEl.textContent=((mod(mtcH+lon/15+eotDeg(jd)*4/60,24)-12)*15).toFixed(2)+"°";
+  const mtcEl=document.getElementById("mainMtc");
+  if(mtcEl)mtcEl.textContent=fmtMtcClock(mtcH,true)+"（"+mtcH.toFixed(3)+"h）";
+  const jstEl=document.getElementById("mainJst");
+  if(jstEl)jstEl.textContent=fmtJSTFrac(jd);
+  // フロー共有URL横の併記も100ms更新に追随させる（文字の書き換えのみ）
+  const flowJstEl=document.getElementById("flowJst");
+  if(flowJstEl)flowJstEl.textContent=fmtJSTFrac(jd);
+  const flowMtcEl=document.getElementById("flowMtc");
+  if(flowMtcEl)flowMtcEl.textContent=fmtMtcClock(mtcH,true);
+  document.querySelectorAll(".siteTime").forEach((btn,i)=>{
+    const site=SITES[i];if(!site)return;
+    const siteZone=Math.max(-12,Math.min(12,Math.round(site.lon/15)));
+    const amtEl=btn.querySelector(".siteAmt");
+    if(amtEl)amtEl.textContent=amtAt(jd,siteZone).textFrac;
+  });
+}
+let lastMinute=Math.floor(Date.now()/60000),lastFullRender=Date.now();
+setInterval(()=>{const n=Date.now();
+  if(playing&&curJd){
+    curJd+=(n-lastReal)/86400000*parseFloat(document.getElementById("speed").value);
+    updateMainClock(curJd);
+    if(n-lastFullRender>=1000){lastFullRender=n;tick();}
+  }else if(!curJd){
+    updateMainClock(nowJd());
+    const minute=Math.floor(n/60000);
+    if(minute!==lastMinute){lastMinute=minute;lastFullRender=n;tick();}
+  }
+  lastReal=n;},100);
+</script>
+</body>
+</html>
