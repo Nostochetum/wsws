@@ -1071,7 +1071,7 @@ function render(jd){
      `</div>`;
   }catch(err){document.getElementById("legacyDetail").textContent="一体化表示エラー: "+err.message;}
   document.getElementById("detail").innerHTML=
-    `<p class="note">上元 JD_TDB ${EPOCH_JD}（Ls約1.09°・エアリー0（本初）正午近傍、真位相モデルでフォボス誤差約−1.2分の重朔、緯度−3.8°〜−3.5°で重日食成立、モデル内定義）。`+
+    `<p class="note">上元 JD_TDB ${EPOCH_JD}（Ls約1.09°・エアリー0（本初）正午近傍、真位相モデルでフォボス誤差−1.23分の重朔、緯度−3.8°〜−3.5°で重日食成立、モデル内定義）。`+
     `較正: J2000真位相フォボス${PHASE0_PHI}・ダイモス${PHASE0_DEL}、潮汐加速項込み。`+
     `日付判定は日付変更線（東経180°）、暦日はエアリー0（本初）正子基準で全球一意。`+
     `閏時は全球一意の原子時枠。潮汐加速の不確定性により上元の実天位相は特定できない。月首は真位相の重朔で選定し（月長32〜37 Sol）、上元は月#0の0日。紀は90年固定で閏日はない。</p>`;
@@ -1142,7 +1142,8 @@ document.addEventListener("click",e=>{
     else if(el.id==="prevMonth"||el.id==="nextMonth"){
       const dir=el.id==="prevMonth"?-1:1;
       const jd=curJd||nowJd(),ms=buildCalendar(jd+2000),m=findMonth(ms,Math.floor(solCoord(jd)));
-      const t=ms[Math.min(ms.length-1,Math.max(0,m.idx+dir))];
+      const ai=ms.indexOf(m); // m.idxは通算月番号で配列添字ではない（上元前を含むため）
+      const t=ms[Math.min(ms.length-1,Math.max(0,ai+dir))];
       curJd=jdFromSolCoord(t.start+Math.min(Math.floor(solCoord(jd))-m.start,t.len-1)+mod(solCoord(jd),1));
     }
     else if(el.id==="warpBefore"||el.id==="warpAfter"){
