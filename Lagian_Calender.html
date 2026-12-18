@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>石氏火星曆 新暦 — 重朔定朔・十九中気置閏</title>
+<title>石氏火星曆 Kalendae Martis Lagianae </title>
 <style>
 *{box-sizing:border-box}
 body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
@@ -194,7 +194,7 @@ button:hover{color:#fff}
 #stickyCoord{color:#718096}
 details.card>summary{color:#aebbd0}
 .ctlGroup>h3{color:#9fb0c3}
-@media(max-width:640px){#mainCard{padding:.95em}.tier b{font-size:1.18em}.tierHead{gap:.35em .5em}}
+@media(max-width:640px){#mainCard{padding:.95em}.tierGrid{grid-template-columns:repeat(2,1fr);gap:.5em}.tier{padding:.6em}.tier b{font-size:1.05em}.tierHead{gap:.35em .5em}}
 </style>
 </head>
 <body>
@@ -741,6 +741,12 @@ function drawCanvas(jd){
     `<span class="satDel">Д ダイモス 月齢 ${ageDel.toFixed(3)} Sol／位相 ${sp.del.toFixed(3)}／輝面 ${illum(sp.del).toFixed(1)}%</span>`;
 }
 let orbitLabels=[],orbitGeom=null;
+// ctx.roundRect は古いスマホブラウザに無い。無い環境では通常の矩形で代替し、
+// 図の描画失敗で四階層（年〜時の干支宿）まで止まらないようにする。
+function roundedRectPath(ctx,x,y,w,h,r){
+  if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);return;}
+  ctx.rect(x,y,w,h);
+}
 function drawOrbit(jd,zone){
   zone=zone||0;
   const cv=document.getElementById("orbitCv"),ctx=cv.getContext("2d");
@@ -809,7 +815,7 @@ function drawOrbit(jd,zone){
   ctx.font="bold 17px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
   // 遠日点ラベルは内周中気「鳴鳩」と重なるため太陽寄り(0.50)に置き、長軸線を背景で隠す
   const apsisLabel=(txt,x,y)=>{const w=ctx.measureText(txt).width;
-    ctx.fillStyle="rgba(5,7,12,0.85)";ctx.beginPath();ctx.roundRect(x-w/2-7,y-13,w+14,26,8);ctx.fill();
+    ctx.fillStyle="rgba(5,7,12,0.85)";ctx.beginPath();roundedRectPath(ctx,x-w/2-7,y-13,w+14,26,8);ctx.fill();
     ctx.fillStyle="rgba(203,213,225,0.98)";ctx.fillText(txt,x,y);};
   let [px,py]=pt(periLs,0.42);apsisLabel("近日点 Ls251°",px,py);
   let [ax,ay]=pt(71,0.50);apsisLabel("遠日点 Ls71°",ax,ay);
@@ -838,7 +844,7 @@ function drawOrbit(jd,zone){
   ctx.beginPath();ctx.moveTo(mx,my);
   ctx.lineTo(infoOnLeft?infoX+infoBoxW:infoX,infoY+infoBoxH/2);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle="rgba(2,6,23,0.92)";
-  ctx.beginPath();ctx.roundRect(infoX,infoY,infoBoxW,infoBoxH,10);ctx.fill();
+  ctx.beginPath();roundedRectPath(ctx,infoX,infoY,infoBoxW,infoBoxH,10);ctx.fill();
   ctx.strokeStyle="rgba(248,113,113,0.85)";ctx.lineWidth=1.6;ctx.stroke();
   infoLines.forEach((ln,i)=>{
     ctx.font=ln.font;ctx.fillStyle=ln.color;
@@ -984,57 +990,6 @@ function render(jd){
   const flowMtcEl=document.getElementById("flowMtc");
   if(flowMtcEl)flowMtcEl.textContent=fmtMtcClock(mtcH,true);
   updateStickyClock();
-  // 月カレンダー（同一月・同一日では再構築しない＝クリック先が消えない）
-  const calKey=m.idx+"-"+dayInMonth+"-z"+zone;
-  if(render._calKey!==calKey){
-  let html=`<table><tr>${"日月火水木金土".split("").map(d=>`<th>${d}</th>`).join("")}</tr><tr>`;
-  const firstDow=mod(m.start,7);
-  for(let i=0;i<firstDow;i++)html+="<td></td>";
-  for(let d=0;d<m.len;d++){
-    const dow=mod(m.start+d,7);
-    if(d>0&&dow===0)html+="</tr><tr>";
-    const cls=[d===dayInMonth?"today selected":"",d===0?"syzygy":""].join(" ");
-    const dayStartJd=jdFromSolCoord(m.start+d);
-    const ls0=LsCont(dayStartJd),ls1=LsCont(jdFromSolCoord(m.start+d+1));
-    const tB=Math.ceil(ls0/15-1e-9)*15,cB=Math.ceil(ls0/(360/19)-1e-9)*(360/19);
-    // 節気・中気マーカーには、選択中火点のAMT（閏時判定込み）で時刻を書き入れる。
-    const amtShort=evJd=>{const a=amtAt(evJd,zone);
-      return {short:a.hourStr+String(a.minute).padStart(2,"0")+"分",full:a.textPlain};};
-    const marks=[];
-    {
-      if(d===0)marks.push(`<span class="calMark">🌑重朔</span>`);
-      if(tB<ls1-1e-9){const evJd=jdAtLsCont(tB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
-        marks.push(`<span class="calMark" title="節気 ${TERMS24[mod(Math.round(tB/15),24)]}（Ls ${mod(tB,360).toFixed(1)}°）${a.full}">◇${TERMS24[mod(Math.round(tB/15),24)]} <span class="calTime">${a.short}</span></span>`);}
-      if(cB<ls1-1e-9){const evJd=jdAtLsCont(cB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
-        marks.push(`<span class="calMark" title="中気 ${CHUKI[mod(Math.round(cB/(360/19)),19)]}（Ls ${mod(cB,360).toFixed(1)}°）${a.full}">◆${CHUKI[mod(Math.round(cB/(360/19)),19)]} <span class="calTime">${a.short}</span></span>`);}
-    }
-    html+=`<td class="${cls}" data-day="${d}" tabindex="0" role="button" aria-selected="${d===dayInMonth}" aria-label="${monthLabel} ${d}日へ移動" title="クリックでこの日へ移動" style="cursor:pointer">${d} <small>${ganzhi(m.start+d)}${MANSION[mod(m.start+d,28)]}</small>${marks.join("")}</td>`;
-  }
-  html+="</tr></table>";
-  document.getElementById("cal").innerHTML=html;
-  render._calKey=calKey; // 描画成功後にのみ確定（初回失敗時に再描画を塞がない）
-  }
-
-  drawCanvas(jd);
-  drawOrbit(jd,zone);
-  const sp=satPhase(jd);
-  const leapKey=Math.floor(jd*24)+"/"+zone+"/"+mainSiteName;
-  if(render._leapKey!==leapKey){render._leapKey=leapKey;
-  // 共通情報（火点・帯）は見出しに一度だけ。各行は暦日付と閏時のみ。
-  // 過去2件（薄表示）＋次7件を時系列に並べる。
-  const nextLeapJd=findLeap(jd,1);
-  const nextLeapHour=atomicFrameIndex(nextLeapJd)-atomicFrameIndex(EPOCH_JD);
-  document.getElementById("leapTitle").textContent=
-    `無気時トラッカー—次の閏時は${fmtCalDateShort(nextLeapJd)} ${amtAt(nextLeapJd,zone).hourStr} 第${nextLeapHour} ${ganzhi(nextLeapHour)}${YAO[mod(nextLeapHour,7)]}${MANSION[mod(nextLeapHour,28)]}の時`;
-  let leapHtml=`<p class="note">火点: ${mainSiteName}（帯${zone>=0?"+":""}${zone}標準時）／過去2件・次7件</p><ul>`;
-  const pastLeaps=[];let pt=jd;
-  for(let i=0;i<2;i++){pt=findLeap(pt,-1);pastLeaps.unshift(pt);}
-  for(const lt of pastLeaps)leapHtml+=`<li><button type="button" class="pastLeap" data-leap="${lt}" title="過去の閏時へ移動">⚡${fmtCalDateShort(lt)} ${amtAt(lt,zone).hourStr}</button></li>`;
-  let lt=jd;
-  for(let i=0;i<7;i++){lt=findLeap(lt,1);leapHtml+=`<li><button type="button" data-leap="${lt}">⚡${fmtCalDateShort(lt)} ${amtAt(lt,zone).hourStr}</button></li>`;}
-  document.getElementById("leapList").innerHTML=leapHtml+"</ul>";
-  }
-
   // ===== メイン一体化: 旧版互換四階層セル等 =====
   try{
     const lat=latMain; // 緯度は四階層見出し行の表示と同一の値を使う（重複定義しない）
@@ -1070,6 +1025,58 @@ function render(jd){
      `<div>MSD<b> ${msd(jd).toFixed(4)}</b></div>`+
      `</div>`;
   }catch(err){document.getElementById("legacyDetail").textContent="一体化表示エラー: "+err.message;}
+  // 月カレンダー（同一月・同一日では再構築しない＝クリック先が消えない）
+  const calKey=m.idx+"-"+dayInMonth+"-z"+zone;
+  if(render._calKey!==calKey){
+  let html=`<table><tr>${"日月火水木金土".split("").map(d=>`<th>${d}</th>`).join("")}</tr><tr>`;
+  const firstDow=mod(m.start,7);
+  for(let i=0;i<firstDow;i++)html+="<td></td>";
+  for(let d=0;d<m.len;d++){
+    const dow=mod(m.start+d,7);
+    if(d>0&&dow===0)html+="</tr><tr>";
+    const cls=[d===dayInMonth?"today selected":"",d===0?"syzygy":""].join(" ");
+    const dayStartJd=jdFromSolCoord(m.start+d);
+    const ls0=LsCont(dayStartJd),ls1=LsCont(jdFromSolCoord(m.start+d+1));
+    const tB=Math.ceil(ls0/15-1e-9)*15,cB=Math.ceil(ls0/(360/19)-1e-9)*(360/19);
+    // 節気・中気マーカーには、選択中火点のAMT（閏時判定込み）で時刻を書き入れる。
+    const amtShort=evJd=>{const a=amtAt(evJd,zone);
+      return {short:a.hourStr+String(a.minute).padStart(2,"0")+"分",full:a.textPlain};};
+    const marks=[];
+    {
+      if(d===0)marks.push(`<span class="calMark">🌑重朔</span>`);
+      if(tB<ls1-1e-9){const evJd=jdAtLsCont(tB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
+        marks.push(`<span class="calMark" title="節気 ${TERMS24[mod(Math.round(tB/15),24)]}（Ls ${mod(tB,360).toFixed(1)}°）${a.full}">◇${TERMS24[mod(Math.round(tB/15),24)]} <span class="calTime">${a.short}</span></span>`);}
+      if(cB<ls1-1e-9){const evJd=jdAtLsCont(cB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
+        marks.push(`<span class="calMark" title="中気 ${CHUKI[mod(Math.round(cB/(360/19)),19)]}（Ls ${mod(cB,360).toFixed(1)}°）${a.full}">◆${CHUKI[mod(Math.round(cB/(360/19)),19)]} <span class="calTime">${a.short}</span></span>`);}
+    }
+    html+=`<td class="${cls}" data-day="${d}" tabindex="0" role="button" aria-selected="${d===dayInMonth}" aria-label="${monthLabel} ${d}日へ移動" title="クリックでこの日へ移動" style="cursor:pointer">${d} <small>${ganzhi(m.start+d)}${MANSION[mod(m.start+d,28)]}</small>${marks.join("")}</td>`;
+  }
+  html+="</tr></table>";
+  document.getElementById("cal").innerHTML=html;
+  render._calKey=calKey; // 描画成功後にのみ確定（初回失敗時に再描画を塞がない）
+  }
+
+  // 図の描画で失敗しても暦・四階層表示は止めない（スマホのCanvas差異対策）
+  try{drawCanvas(jd);}catch(e){console.error(e);}
+  try{drawOrbit(jd,zone);}catch(e){console.error(e);}
+  const sp=satPhase(jd);
+  const leapKey=Math.floor(jd*24)+"/"+zone+"/"+mainSiteName;
+  if(render._leapKey!==leapKey){render._leapKey=leapKey;
+  // 共通情報（火点・帯）は見出しに一度だけ。各行は暦日付と閏時のみ。
+  // 過去2件（薄表示）＋次7件を時系列に並べる。
+  const nextLeapJd=findLeap(jd,1);
+  const nextLeapHour=atomicFrameIndex(nextLeapJd)-atomicFrameIndex(EPOCH_JD);
+  document.getElementById("leapTitle").textContent=
+    `無気時トラッカー—次の閏時は${fmtCalDateShort(nextLeapJd)} ${amtAt(nextLeapJd,zone).hourStr} 第${nextLeapHour} ${ganzhi(nextLeapHour)}${YAO[mod(nextLeapHour,7)]}${MANSION[mod(nextLeapHour,28)]}の時`;
+  let leapHtml=`<p class="note">火点: ${mainSiteName}（帯${zone>=0?"+":""}${zone}標準時）／過去2件・次7件</p><ul>`;
+  const pastLeaps=[];let pt=jd;
+  for(let i=0;i<2;i++){pt=findLeap(pt,-1);pastLeaps.unshift(pt);}
+  for(const lt of pastLeaps)leapHtml+=`<li><button type="button" class="pastLeap" data-leap="${lt}" title="過去の閏時へ移動">⚡${fmtCalDateShort(lt)} ${amtAt(lt,zone).hourStr}</button></li>`;
+  let lt=jd;
+  for(let i=0;i<7;i++){lt=findLeap(lt,1);leapHtml+=`<li><button type="button" data-leap="${lt}">⚡${fmtCalDateShort(lt)} ${amtAt(lt,zone).hourStr}</button></li>`;}
+  document.getElementById("leapList").innerHTML=leapHtml+"</ul>";
+  }
+
   document.getElementById("detail").innerHTML=
     `<p class="note">上元 JD_TDB ${EPOCH_JD}（Ls約1.09°・エアリー0（本初）正午近傍、真位相モデルでフォボス誤差−1.23分の重朔、緯度−3.8°〜−3.5°で重日食成立、モデル内定義）。`+
     `較正: J2000真位相フォボス${PHASE0_PHI}・ダイモス${PHASE0_DEL}、潮汐加速項込み。`+
