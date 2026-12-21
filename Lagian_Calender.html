@@ -241,7 +241,7 @@ details.card>summary{color:#aebbd0}
 <button type="button" id="eraYearWarpBtn">指定紀・年へ移動</button>
 <span class="note">月・日・時刻は可能な範囲で維持します（閏月や月長が異なる場合は最寄りの月・末日に丸めます）。</span>
 </div>
-<button type="button" id="prevMonth">◀ 前月</button><button type="button" id="thisMonth">今月</button><button type="button" id="nextMonth">次月 ▶</button><button type="button" id="prevChuki" title="前の中気の時刻へワープ">◀ 前中気</button><button type="button" id="nextChuki" title="次の中気の時刻へワープ">次中気 ▶</button><button type="button" id="prevTerm" title="前の節気の時刻へワープ">◀ 前節気</button><button type="button" id="nextTerm" title="次の節気の時刻へワープ">次節気 ▶</button><button type="button" id="prevYear">◀ 前年</button><button type="button" id="nextYear">次年 ▶</button><button type="button" id="prevEra">◀ 前紀</button><button type="button" id="nextEra">次紀 ▶</button><div id="cal"></div><p class="note">日付セルをクリック（またはフォーカスしてEnter）すると、その日へ移動し選択日が強調されます。火点を切り替えると◇節気・◆中気の時刻も連動して変わります。</p></div>
+<button type="button" id="prevMonth">◀ 前月</button><button type="button" id="thisMonth">今月</button><button type="button" id="nextMonth">次月 ▶</button><button type="button" id="prevChuki" title="前の中気の時刻へワープ">◀ 前中気</button><button type="button" id="nextChuki" title="次の中気の時刻へワープ">次中気 ▶</button><button type="button" id="prevTerm" title="前の節気の時刻へワープ">◀ 前節気</button><button type="button" id="nextTerm" title="次の節気の時刻へワープ">次節気 ▶</button><button type="button" id="prevYear">◀ 前年</button><button type="button" id="nextYear">次年 ▶</button><button type="button" id="prevEra">◀ 前紀</button><button type="button" id="nextEra">次紀 ▶</button><div id="cal"></div><p class="note">日付セルをクリック（またはフォーカスしてEnter）すると、その日へ移動し選択日が強調されます。火点を切り替えると🌑重朔・🌕重満・◇節気・◆中気の時刻も連動して変わります。</p></div>
 <details class="card"><summary>暦法注記・較正</summary><div id="detail"></div></details>
 </main>
 <script>
@@ -295,6 +295,15 @@ function findLsEvent(jd,targetLs,dir){
   for(let i=0;i<70;i++){const mid=(lo+hi)/2;
     if((LsCont(mid)-target)*dir<0)lo=mid;else hi=mid;}
   return (lo+hi)/2;
+}
+// 現在の節気・中気の開始と次の開始を、境界ちょうどでもその境界自体を
+// 現在の開始として返す（findLsEventはワープ用に境界ちょうどを除外するため、
+// 境界へワープした直後に「開始が本日」と判定できなかった）。
+function lsStepEvents(jd,step){
+  const idx=Math.floor(LsCont(jd)/step);
+  return {idx,
+    curJd:jdAtLsCont(idx*step,jd-60,jd+60),
+    nextJd:jdAtLsCont((idx+1)*step,jd-60,jd+60)};
 }
 // 連続Lsがtargetになる時刻を区間[loJd,hiJd]内で解く（月カレンダーの節気・中気時刻用）。
 // 区間端ちょうどの境界でも次回へ飛ばない。
@@ -503,19 +512,39 @@ function stepEraYear(eraDelta,yearDelta){
 function ganzhi(n){return GAN[mod(n,10)]+ZHI[mod(n,12)];}
 function stemOf(n){return ganzhi(n)+YAO[mod(n,7)]+MANSION[mod(n,28)];}
 // バナー橙字（火点）の次に白字で出す通算四階層・節気・重朔/重満。
-// 節気は現節気の開始からの経過日数、開始が本日なら節気名と本日の現地時刻。
-// 重朔/重満は次回の近い方までの日数、本日ならその現地時刻。時刻にAMTとは書かない。
+// 節気は現節気の開始からの経過日数、現節気の開始または次節気の開始が
+// 本日なら節気名と本日の現地時刻（開始前・開始後・開始ちょうどを含む）。
+// 重朔/重満は次回の近い方までの日数、今月の重朔または重満が本日なら
+// その現地時刻（イベント前・後・ちょうどを含む）。時刻にAMTとは書かない。
+// 当日判定の境界は暦日（エアリー0（本初）平均正子基準で全球一意）の
+// floor(solCoord) で、イベントが正子ちょうどならその日、正子直前なら前日。
 let bannerState=null;
+// 今月の重満イベント列（月ごとにキャッシュ。バナー当日判定と七曜表で共用）。
+let doubleFullCache=null;
+function doubleFullEventsInMonth(m){
+  if(doubleFullCache&&doubleFullCache.idx===m.idx)return doubleFullCache.events;
+  const startJd=jdFromSolCoord(m.start),endJd=jdFromSolCoord(m.start+m.len);
+  const events=[];
+  let t=findDouble(startJd-1,0.5,1);
+  for(let guard=0;t<endJd&&guard<4;guard++){
+    if(t>=startJd)events.push(t);
+    t=findDouble(t+0.01,0.5,1);
+  }
+  doubleFullCache={idx:m.idx,events};
+  return events;
+}
 function updateBannerExtra(jd,zone){
   const el=document.getElementById("stickyExtra");
   if(!el||!bannerState)return;
   const totalDay=Math.floor(solCoord(jd));
   const totalHour=atomicFrameIndex(jd)-atomicFrameIndex(EPOCH_JD);
-  const termTxt=Math.floor(solCoord(bannerState.termJd))===totalDay
-    ?`${bannerState.termName}本日${amtAt(bannerState.termJd,zone).textPlain}`
+  const termToday=bannerState.termEvents.find(e=>Math.floor(solCoord(e.jd))===totalDay);
+  const termTxt=termToday
+    ?`${termToday.name}本日${amtAt(termToday.jd,zone).textPlain}`
     :`節気${((jd-bannerState.termJd)/SOL_DAYS).toFixed(2)}日`;
-  const doubleTxt=Math.floor(solCoord(bannerState.doubleJd))===totalDay
-    ?`${bannerState.doubleName}本日${amtAt(bannerState.doubleJd,zone).textPlain}`
+  const doubleToday=bannerState.doubleEvents.find(e=>Math.floor(solCoord(e.jd))===totalDay);
+  const doubleTxt=doubleToday
+    ?`${doubleToday.name}本日${amtAt(doubleToday.jd,zone).textPlain}`
     :`${bannerState.doubleName}迄${((bannerState.doubleJd-jd)/SOL_DAYS).toFixed(2)}日`;
   el.textContent=`石氏第${bannerState.era}紀 ${bannerState.year}${stemOf(bannerState.year)}年 `+
     `${bannerState.monthIdx}${stemOf(bannerState.monthIdx)}月 ${totalDay}${stemOf(totalDay)}日 `+
@@ -964,10 +993,10 @@ function render(jd){
   if(zoneSelectEl&&document.activeElement!==zoneSelectEl){
     zoneSelectEl.value=String(zone*15);
   }
-  const curTermJdMain=findLsEvent(jd,(Math.floor(ls/15)*15)%360,-1);
-  const nextTermJdMain=findLsEvent(jd,((Math.floor(ls/15)+1)*15)%360,1);
-  const curChukiJdMain=findLsEvent(jd,(chukiIdx*(360/19))%360,-1);
-  const nextChukiJdMain=findLsEvent(jd,((chukiIdx+1)*(360/19))%360,1);
+  // 境界ちょうどでも現在の開始を返す（節気・中気へワープした直後の当日判定用）。
+  const termEv=lsStepEvents(jd,15),chukiEv=lsStepEvents(jd,360/19);
+  const curTermJdMain=termEv.curJd,nextTermJdMain=termEv.nextJd;
+  const curChukiJdMain=chukiEv.curJd,nextChukiJdMain=chukiEv.nextJd;
   // 節気・中気の開始時刻からの経過Sol数（小数2桁）
   const termDay=((jd-curTermJdMain)/SOL_DAYS).toFixed(2);
   const chukiDay=((jd-curChukiJdMain)/SOL_DAYS).toFixed(2);
@@ -976,7 +1005,14 @@ function render(jd){
   const prevDoubleFullJdMain=findDouble(jd,0.5,-1);
   const nextDoubleFullJdMain=findDouble(jd,0.5,1);
   const nearerDoubleIsNew=nextDoubleJdMain<=nextDoubleFullJdMain;
-  bannerState={era:m.era,year:m.year,monthIdx:m.idx,termName:term24,termJd:curTermJdMain,
+  const doubleFullJds=doubleFullEventsInMonth(m);
+  bannerState={era:m.era,year:m.year,monthIdx:m.idx,termJd:curTermJdMain,
+    // 当日候補は現節気・次節気の開始と、今月の重朔・重満そのもの。
+    // 前回／次回探索はイベントちょうどを除外するので、当日判定には使わない。
+    termEvents:[{name:TERMS24[mod(termEv.idx,24)],jd:curTermJdMain},
+                {name:TERMS24[mod(termEv.idx+1,24)],jd:nextTermJdMain}],
+    doubleEvents:[{name:"重朔",jd:m.event.jd},
+                  ...doubleFullJds.map(evJd=>({name:"重満",jd:evJd}))],
     doubleName:nearerDoubleIsNew?"重朔":"重満",
     doubleJd:nearerDoubleIsNew?nextDoubleJdMain:nextDoubleFullJdMain};
   updateBannerExtra(jd,zone);
@@ -1067,12 +1103,18 @@ function render(jd){
   const calKey=m.idx+"-"+dayInMonth+"-z"+zone;
   if(render._calKey!==calKey){
   let html=`<table><tr>${"日月火水木金土".split("").map(d=>`<th>${d}</th>`).join("")}</tr><tr>`;
+  // 重満は今月のイベント列から日ごとに引く（重朔マーカーと同様に時刻付き）。
+  const doubleFullByDay={};
+  for(const evJd of doubleFullJds){
+    const dd=Math.floor(solCoord(evJd))-m.start;
+    (doubleFullByDay[dd]=doubleFullByDay[dd]||[]).push(evJd);
+  }
   const firstDow=mod(m.start,7);
   for(let i=0;i<firstDow;i++)html+="<td></td>";
   for(let d=0;d<m.len;d++){
     const dow=mod(m.start+d,7);
     if(d>0&&dow===0)html+="</tr><tr>";
-    const cls=[d===dayInMonth?"today selected":"",d===0?"syzygy":""].join(" ");
+    const cls=[d===dayInMonth?"today selected":"",(d===0||doubleFullByDay[d])?"syzygy":""].join(" ");
     const dayStartJd=jdFromSolCoord(m.start+d);
     const ls0=LsCont(dayStartJd),ls1=LsCont(jdFromSolCoord(m.start+d+1));
     const tB=Math.ceil(ls0/15-1e-9)*15,cB=Math.ceil(ls0/(360/19)-1e-9)*(360/19);
@@ -1081,7 +1123,10 @@ function render(jd){
       return {short:a.hourStr+String(a.minute).padStart(2,"0")+"分",full:a.textPlain};};
     const marks=[];
     {
-      if(d===0)marks.push(`<span class="calMark">🌑重朔</span>`);
+      if(d===0){const a=amtShort(m.event.jd);
+        marks.push(`<span class="calMark" title="重朔 ${a.full}（フォボス誤差 ${m.event.errTrue.toFixed(1)}分）">🌑重朔 <span class="calTime">${a.short}</span></span>`);}
+      for(const evJd of doubleFullByDay[d]||[]){const a=amtShort(evJd);
+        marks.push(`<span class="calMark" title="重満 ${a.full}">🌕重満 <span class="calTime">${a.short}</span></span>`);}
       if(tB<ls1-1e-9){const evJd=jdAtLsCont(tB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
         marks.push(`<span class="calMark" title="節気 ${TERMS24[mod(Math.round(tB/15),24)]}（Ls ${mod(tB,360).toFixed(1)}°）${a.full}">◇${TERMS24[mod(Math.round(tB/15),24)]} <span class="calTime">${a.short}</span></span>`);}
       if(cB<ls1-1e-9){const evJd=jdAtLsCont(cB,dayStartJd,dayStartJd+SOL_DAYS),a=amtShort(evJd);
