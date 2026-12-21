@@ -292,8 +292,13 @@ function findLsEvent(jd,targetLs,dir){
   let target=targetLs+360*Math.round((cur-targetLs)/360);
   if(dir>0){while(target<=cur+1e-6)target+=360;}
   else{while(target>=cur-1e-6)target-=360;}
-  let lo=jd+dir*0.001, hi=jd+dir*800;
-  for(let i=0;i<70;i++){const mid=(lo+hi)/2;
+  // 区間端で目標を跨いでいることを保証してから二分法に入る。
+  // 古代へ外挿しても連続Lsの単調性だけに依存し、区間外の端点へ
+  // 収束して節気時刻が潰れることがないようにする。
+  let span=800;
+  while((LsCont(jd+dir*span)-target)*dir<0&&span<100000)span*=2;
+  let lo=jd+dir*0.001, hi=jd+dir*span;
+  for(let i=0;i<80;i++){const mid=(lo+hi)/2;
     if((LsCont(mid)-target)*dir<0)lo=mid;else hi=mid;}
   return (lo+hi)/2;
 }
@@ -302,9 +307,15 @@ function findLsEvent(jd,targetLs,dir){
 // 境界へワープした直後に「開始が本日」と判定できなかった）。
 function lsStepEvents(jd,step){
   const idx=Math.floor(LsCont(jd)/step);
+  // 固定幅の探索区間を前提にしない。現在の開始・次の開始の両方を
+  // 区間内に含むまで広げてから解く（節気・中気間隔が季節で変わっても、
+  // 古代側で区間端へ収束して間隔が潰れないため）。
+  let half=60;
+  while((LsCont(jd-half)>idx*step||LsCont(jd+half)<(idx+1)*step)&&half<100000)
+    half*=2;
   return {idx,
-    curJd:jdAtLsCont(idx*step,jd-60,jd+60),
-    nextJd:jdAtLsCont((idx+1)*step,jd-60,jd+60)};
+    curJd:jdAtLsCont(idx*step,jd-half,jd+half),
+    nextJd:jdAtLsCont((idx+1)*step,jd-half,jd+half)};
 }
 // 連続Lsがtargetになる時刻を区間[loJd,hiJd]内で解く（月カレンダーの節気・中気時刻用）。
 // 区間端ちょうどの境界でも次回へ飛ばない。
@@ -411,8 +422,10 @@ function buildEvents(fromJd,untilJd){
 let CALENDAR=null;
 function buildCalendar(untilJd){
   // untilJdの約3000日前までを含む範囲を生成する（上元前表示のため）。
-  // 上元は常に対象範囲に含め、月#0・年0の同定を保つ。
-  const fromJd=Math.min(untilJd-3000,EPOCH_JD-100);
+  // 上元は常に対象範囲に含め、月#0・年0の同定を保つ。生成開始は
+  // 上元より1火星年以上前に取り、前年（-1年）が途中で切れた部分年として
+  // 月番号・置閏を誤って付けられることがないようにする。
+  const fromJd=Math.min(untilJd-3000,EPOCH_JD-1500);
   untilJd=Math.max(Math.ceil((untilJd+2000)/10000)*10000,EPOCH_JD+800);
   if(CALENDAR&&CALENDAR.from<=fromJd&&CALENDAR.until>=untilJd)return CALENDAR.months;
   const events=buildEvents(fromJd,untilJd);
@@ -421,16 +434,26 @@ function buildCalendar(untilJd){
     months[i].len=(i+1<months.length)?months[i+1].start-months[i].start:34;
     months[i].lsStart=Ls(jdFromSolCoord(months[i].start));
     months[i].lsEnd=Ls(jdFromSolCoord(months[i].start+months[i].len));
+    months[i].lsContStart=LsCont(jdFromSolCoord(months[i].start));
+    months[i].lsContEnd=LsCont(jdFromSolCoord(months[i].start+months[i].len));
   }
   // 春分を含む月を0月として年を区切る。上元の月（月#0）を年0とし、
   // 前方へは春分月ごとに年を増やし、後方へは春分月を跨ぐごとに年を減らす。
-  const containsSpring=m=>(m.lsStart>300&&m.lsEnd<60)||(m.lsStart<=0.001);
+  // 判定は折り返したLs同士の大小ではなく、連続Ls区間 [開始,終了) に
+  // 360°の倍数が入るかで行う（月首が春分直後にある月を春分月と
+  // 二重に数えたり、古代側で年境界がずれたりしないため）。
+  const containsSpring=m=>{
+    const first=Math.ceil(m.lsContStart/360)*360;
+    return first>=m.lsContStart&&first<m.lsContEnd;
+  };
   const epochIdx=months.findIndex(m=>m.idx===0);
   months[epochIdx].year=0;
   for(let i=epochIdx+1;i<months.length;i++)
     months[i].year=months[i-1].year+(containsSpring(months[i])?1:0);
-  // 上元月は定義により0年0月。春分は直前月（月#-1）の末尾に入るため、
-  // その春分では年を区切らず、月#-1は前年（-1年）の末月とする。
+  // 上元月は定義により0年0月。上元の春分は上元より2.22 Sol前で、
+  // 直前月（月#-1）の31日に入るため、その春分では年を区切らず、
+  // 月#-1は前年（-1年）の末月（18月）とする。従って-1年は20ヶ月年の
+  // 閏年（閏2月）、0年は翌春分月（月#19）が1年0月になるまでの19ヶ月年。
   for(let i=epochIdx-1;i>=0;i--)
     months[i].year=months[i+1].year-
       ((months[i+1].idx===0||(containsSpring(months[i+1])&&months[i+1].idx!==-1))?1:0);
@@ -441,13 +464,12 @@ function buildCalendar(untilJd){
     const ms=byYear[y];
     ms.forEach((m,i)=>{m.monthNum=i;m.leap=false;});
     if(ms.length===20){
-      // 無中気月: 月のLs区間に中気(Ls=360/19刻み)が入らない月
+      // 無中気月: 月の連続Ls区間 [開始,終了) に中気(Ls=360/19刻み)が
+      // 入らない月（折り返しLsの大小比較に依存しない）。
       const noChuki=ms.filter(m=>{
-        for(let c=0;c<19;c++){const cl=c*360/19;
-          let a=m.lsStart,b=m.lsStart+mod(m.lsEnd-m.lsStart,360);
-          let cc=cl; if(cc<a)cc+=360;
-          if(cc>=a&&cc<b)return false;}
-        return true;
+        const step=360/19;
+        const first=Math.ceil(m.lsContStart/step)*step;
+        return !(first>=m.lsContStart&&first<m.lsContEnd);
       });
       const cand=noChuki.length?noChuki:ms;
       // 遠日点Ls71最接近（月中央Lsで判定）
@@ -945,10 +967,13 @@ function render(jd){
   if(yearInput&&document.activeElement!==yearInput)yearInput.value=m.yearInEra;
   // 含む中気は七曜表見出しと四階層・月セルの両方で使う（判定は一箇所だけ）
   const containedChuki=[];
-  for(let c=0;c<19;c++){
-    const a=m.lsStart,b=m.lsStart+mod(m.lsEnd-m.lsStart,360);
-    let cc=c*360/19; if(cc<a)cc+=360;
-    if(cc>=a&&cc<b)containedChuki.push(CHUKI[c]);
+  {
+    const step=360/19;
+    let cc=Math.ceil(m.lsContStart/step)*step;
+    while(cc<m.lsContEnd){
+      containedChuki.push(CHUKI[mod(Math.round(cc/step),19)]);
+      cc+=step;
+    }
   }
   const chukiLabel=containedChuki.length?containedChuki.join("・")+"月":"無中気月";
   const calTitle=document.getElementById("calTitle");
