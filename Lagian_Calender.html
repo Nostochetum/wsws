@@ -165,6 +165,7 @@ nav.toc a:hover{color:#fdba74}
 .tierHead .haLabel{color:#718096;letter-spacing:.08em}
 .tierHead #mainHourAngle{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#a8b6c8;font-weight:500}
 .tierHead .siteCoord{color:#7e8da1;font-family:ui-monospace,monospace;font-size:.78em;font-weight:400;white-space:nowrap}
+#eraLenNote,.tierHead .eraSpanNote{color:#fff}
 .tier{border-color:rgba(251,146,60,.18);background:rgba(2,6,23,.52);padding:.85em .9em}
 .tier .note{color:#8494a9;font-size:.78em}
 .tier b{display:block;margin:.14em 0;color:#fff;font-size:1.38em;letter-spacing:.05em;line-height:1.3}
@@ -240,9 +241,9 @@ details.card>summary{color:#aebbd0}
 <label>第 <input id="eraInput" type="number" min="-99" max="99" step="1" inputmode="numeric"> 紀</label>
 <label><input id="yearInput" type="number" min="0" max="106" step="1" inputmode="numeric"> 年</label>
 <button type="button" id="eraYearWarpBtn">指定紀・年へ移動</button>
-<span class="note">月・日・時刻は可能な範囲で維持します（閏月や月長が異なる場合は最寄りの月・末日に丸めます）。</span>
+<span id="eraLenNote" class="note"></span>
 </div>
-<button type="button" id="prevMonth">◀ 前月</button><button type="button" id="thisMonth">今月</button><button type="button" id="nextMonth">次月 ▶</button><button type="button" id="prevChuki" title="前の中気の時刻へワープ">◀ 前中気</button><button type="button" id="nextChuki" title="次の中気の時刻へワープ">次中気 ▶</button><button type="button" id="prevTerm" title="前の節気の時刻へワープ">◀ 前節気</button><button type="button" id="nextTerm" title="次の節気の時刻へワープ">次節気 ▶</button><button type="button" id="prevYear">◀ 前年</button><button type="button" id="nextYear">次年 ▶</button><button type="button" id="prevEra">◀ 前紀</button><button type="button" id="nextEra">次紀 ▶</button><div id="cal"></div><p class="note">日付セルをクリック（またはフォーカスしてEnter）すると、その日へ移動し選択日が強調されます。火点を切り替えると🌑重朔・🌕重満・◇節気・◆中気の時刻も連動して変わります。</p></div>
+<button type="button" id="prevMonth">◀ 前月</button><button type="button" id="thisMonth">今月</button><button type="button" id="nextMonth">次月 ▶</button><button type="button" id="prevChuki" title="前の中気の時刻へワープ">◀ 前中気</button><button type="button" id="nextChuki" title="次の中気の時刻へワープ">次中気 ▶</button><button type="button" id="prevTerm" title="前の節気の時刻へワープ">◀ 前節気</button><button type="button" id="nextTerm" title="次の節気の時刻へワープ">次節気 ▶</button><button type="button" id="prevYear">◀ 前年</button><button type="button" id="nextYear">次年 ▶</button><button type="button" id="prevEra">◀ 前紀</button><button type="button" id="nextEra">次紀 ▶</button><div id="cal"></div><p class="note">月・日・時刻は可能な範囲で維持します（閏月や月長が異なる場合は最寄りの月・末日に丸めます）。</p><p class="note">日付セルをクリック（またはフォーカスしてEnter）すると、その日へ移動し選択日が強調されます。火点を切り替えると🌑重朔・🌕重満・◇節気・◆中気の時刻も連動して変わります。</p></div>
 <details class="card"><summary>暦法注記・較正</summary><div id="detail"></div></details>
 </main>
 <script>
@@ -1149,6 +1150,9 @@ function render(jd){
   if(stickyLeapEl)stickyLeapEl.textContent=isLeapHour?" ⚡":"";
   const stickySiteEl=document.getElementById("stickySite");
   if(stickySiteEl)stickySiteEl.textContent=`火点: ${mainSiteName}帯${zone>=0?"+":""}${zone}標準時 ${leapDayNote(jd,zone)}`;
+  const eraSpanNote=`第${m.era}紀（通算${eraHeadYear(m.era)}年～）は${eraHeadYear(m.era+1)-eraHeadYear(m.era)}年間、第${m.era+1}紀は${eraHeadYear(m.era+1)}年より${eraHeadYear(m.era+2)-eraHeadYear(m.era+1)}年間`;
+  const eraLenNoteEl=document.getElementById("eraLenNote");
+  if(eraLenNoteEl)eraLenNoteEl.textContent=eraSpanNote;
   const stickyCoordEl=document.getElementById("stickyCoord");
   if(stickyCoordEl)stickyCoordEl.textContent=`東経 ${lon.toFixed(2)}°／緯度 ${latMain.toFixed(2)}°`;
   const stickyStateEl=document.getElementById("stickyState");
@@ -1176,9 +1180,9 @@ function render(jd){
     const totalHour=atomicFrameIndex(jd)-atomicFrameIndex(EPOCH_JD);
     const tier=(title,idx,stem,note)=>`<div class="tier"><div class="note">${title} #${idx}</div><b>${stem}</b><div class="note">${note}</div></div>`;
     document.getElementById("tierTop").innerHTML=
-     `<h3 class="tierHead"><span class="badge${curJd?" sim":""}">${curJd?("シミュレーション時刻 "+playbackState()):"現在時刻 表示中"}</span><span class="hourAngleEllipse" title="太陽時角（目安）"><span class="haLabel">太陽時角</span><span id="mainHourAngle">${hourAngleDeg.toFixed(2)}°</span></span><span class="siteCoord">東経 ${lon.toFixed(2)}°／緯度 ${latMain.toFixed(2)}°</span></h3>`+
+     `<h3 class="tierHead"><span class="badge${curJd?" sim":""}">${curJd?("シミュレーション時刻 "+playbackState()):"現在時刻 表示中"}</span><span class="hourAngleEllipse" title="太陽時角（目安）"><span class="haLabel">太陽時角</span><span id="mainHourAngle">${hourAngleDeg.toFixed(2)}°</span></span><span class="siteCoord">東経 ${lon.toFixed(2)}°／緯度 ${latMain.toFixed(2)}° <span class="eraSpanNote">${eraSpanNote}</span></span></h3>`+
      `<div class="tierGrid">`+
-     tier("年",m.year,stemOf(m.year),`${yearMonths===20?"閏年(20ヶ月)":"平年(19ヶ月)"}`)+
+     tier("年",m.year,stemOf(m.year),`${yearMonths===20?"閏年(20ヶ月)":"平年(19ヶ月)"}<br>改紀迄${eraHeadYear(m.era+1)-m.year}年`)+
      tier("月",m.idx,stemOf(m.idx),`${sizeLabel} (${m.len} Sol)・${chukiLabel}`)+
      tier("Sol",totalSol,stemOf(totalSol),`月内 ${dayInMonth} / ${m.len}日`)+
      tier("時",totalHour,stemOf(totalHour),isLeapHour?"無気時（視太陽時境界通過なし）":"有気時・視太陽時角通過")+
