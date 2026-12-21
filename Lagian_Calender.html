@@ -225,7 +225,7 @@ details.card>summary{color:#aebbd0}
 <div class="leapRow"><button type="button" id="prevLeap">◀ 前閏時</button><button type="button" id="nextLeap">次閏時 ▶</button><span id="steps"></span><span class="customWarp"><select id="warpSign" aria-label="正負"><option value="1">＋</option><option value="-1">−</option></select><select id="warpNum" aria-label="幾つ"></select><select id="warpUnit" aria-label="単位"><option value="era">紀</option><option value="year">年</option><option value="month" selected>月</option><option value="day">日</option><option value="hour">時</option><option value="minute">分</option></select><button type="button" id="warpBefore" title="前へ（−と組み合わせると後へ）">◀ 前へ</button><button type="button" id="warpAfter" title="後へ（−と組み合わせると前へ）">後へ ▶</button></span></div></div>
 <div class="card" id="sitesCard"><h2 id="sitesTitle">観測火点エアリー0（本初）帯+0の現在時</h2><div id="siteTimes" class="siteGrid"><div class="siteSelectCell"><span class="siteSelectTitle">観測火点選択</span><select id="zoneSelect" aria-label="東経15°刻みの帯を選択" title="選択するとその帯へ飛びます"><option value="-180">東経-180°・帯-12</option><option value="-165">東経-165°・帯-11</option><option value="-150">東経-150°・帯-10</option><option value="-135">東経-135°・帯-9</option><option value="-120">東経-120°・帯-8</option><option value="-105">東経-105°・帯-7</option><option value="-90">東経-90°・帯-6</option><option value="-75">東経-75°・帯-5</option><option value="-60">東経-60°・帯-4</option><option value="-45">東経-45°・帯-3</option><option value="-30">東経-30°・帯-2</option><option value="-15">東経-15°・帯-1</option><option value="0">東経0°・帯+0</option><option value="15">東経15°・帯+1</option><option value="30">東経30°・帯+2</option><option value="45">東経45°・帯+3</option><option value="60">東経60°・帯+4</option><option value="75">東経75°・帯+5</option><option value="90">東経90°・帯+6</option><option value="105">東経105°・帯+7</option><option value="120">東経120°・帯+8</option><option value="135">東経135°・帯+9</option><option value="150">東経150°・帯+10</option><option value="165">東経165°・帯+11</option><option value="180">東経180°・帯+12</option></select><label>経度（東経°） <input id="lon" type="number" value="0" step="15" min="-180" max="180"></label></div></div>
 <p class="note">各火点の現地時間。クリックで切り替えると全ての時刻表示が即座にその火点の現地時間になります。閏時判定は全球一意です。</p></div>
-<div class="card" id="figCard"><h2>衛星位相図・火星公転図</h2>
+<div class="card" id="figCard"><h2>衛星位相図・火星公転図<span id="figTitle"></span></h2>
 <div class="figGrid">
 <figure class="figPanel"><figcaption>衛星位相図</figcaption>
 <div class="canvasWrap" id="canvasWrapper"><canvas id="cv"></canvas>
@@ -1050,6 +1050,12 @@ function render(jd){
     // 七曜表見出し: 紀・年・月（大中小）｛含む中気名＋月／無中気月｝通算月・干支宿
     const sizeChar=m.len>=35?"大":m.len===34?"中":"小";
     calTitle.textContent=`—— 第${m.era}紀 ${m.yearInEra}年 ${monthLabel}（${sizeChar}）${chukiLabel} 通算${m.idx} ${ganzhi(m.idx)}日${MANSION[mod(m.idx,28)]}の月`;
+  }
+  const figTitle=document.getElementById("figTitle");
+  if(figTitle){
+    // 図見出しも他カードと揃える: ——第何紀何年 通算年 干支曜宿の年（何ヶ月）
+    const figYearMonths=months.filter(x=>x.year===m.year).length;
+    figTitle.textContent=`—— 第${m.era}紀 ${m.yearInEra}年 通算${m.year} ${stemOf(m.year)}の年（${figYearMonths}ヶ月）`;
   }
   // 主要火点の現在時一覧。ボタン自体は一度だけ作り、以後は文字だけ更新する。
   // 再生中の毎秒再描画でもクリック先の要素が差し替わらない。
