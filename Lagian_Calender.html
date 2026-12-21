@@ -2,11 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.25, user-scalable=yes">
 <title>石氏火星曆 Kalendae Martis Lagianae</title>
 <style>
 *{box-sizing:border-box}
-html,body{max-width:100%;overflow-x:clip}body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
+html,body{max-width:100%}html,body,#cal{touch-action:pan-x pan-y pinch-zoom}body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
 .pageHead{background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:.9em 1.2em;display:flex;flex-wrap:wrap;gap:1em;align-items:center;justify-content:space-between}
 h1{font-size:1.15em;margin:0;color:#f1f5f9} h1 span{color:#fb923c;font-size:.8em;font-weight:normal}
 .sub{font-size:.72em;color:#94a3b8}
@@ -145,7 +145,7 @@ nav.toc{display:flex;flex-wrap:wrap;gap:.4em}nav.toc a{color:#fdba74;text-decora
 .kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:.7em;margin-top:.8em}.kpi{border:1px solid #1e293b;border-radius:.8em;padding:.7em;background:rgba(2,6,23,.45)}.kpi b{display:block;font-size:1.05em;color:#fdba74}.kpi span{font-size:.78em;color:#94a3b8}.kpi span.nextSol{color:#fb923c;font-weight:700}
 details.card>summary{cursor:pointer;font-weight:700;color:#f1f5f9}details.card>summary:hover{color:#fdba74}
 @media print{.pageHead{position:static}#stickyClock{display:none!important}button,nav.toc{display:none!important}body{background:#fff;color:#111}.card{box-shadow:none;border-color:#ccc;background:#fff}}
-@media(max-width:640px){main{padding:.7em}.card{padding:.9em}td,th{min-width:2em;padding:.3em;font-size:.85em}#warps button{font-size:.72em;padding:.55em .05em}.clockGroup{gap:.7em .6em}.clockGroup .big{font-size:clamp(.95em,4.2vw,1.3em)}.mainSiteLine .mainSite{font-size:.85em;white-space:normal}.siteCoord{padding:.08em .45em}.tierHead .hourAngleEllipse{padding:.15em .9em}}
+@media(max-width:640px){#cal{overflow-x:visible}#cal table{min-width:0;width:100%;table-layout:fixed}#cal td,#cal th{min-width:0;padding:.28em .08em;font-size:.78em;overflow-wrap:anywhere}#cal td{height:auto}.calMark{white-space:normal;font-size:.62em;line-height:1.3;overflow-wrap:anywhere}main{padding:.7em}.card{padding:.9em}td,th{min-width:2em;padding:.3em;font-size:.85em}#warps button{font-size:.72em;padding:.55em .05em}.clockGroup{gap:.7em .6em}.clockGroup .big{font-size:clamp(.95em,4.2vw,1.3em)}.mainSiteLine .mainSite{font-size:.85em;white-space:normal}.siteCoord{padding:.08em .45em}.tierHead .hourAngleEllipse{padding:.15em .9em}}
 
 /* 視覚階層: 状態・四階層・日付時刻・次回イベントを主、注記・座標・テレメトリを従にする */
 body{color:#c3cedd}
