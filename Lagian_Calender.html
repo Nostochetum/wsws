@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>石氏火星曆 Kalendae Martis Lagianae </title>
+<title>石氏火星曆 Kalendae Martis Lagianae</title>
 <style>
 *{box-sizing:border-box}
 body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
-header{position:sticky;top:0;z-index:40;background:rgba(15,20,32,.9);backdrop-filter:blur(12px);border-bottom:1px solid #1e293b;padding:.8em 1.2em;display:flex;flex-wrap:wrap;gap:1em;align-items:center;justify-content:space-between}
+.pageHead{background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:.9em 1.2em;display:flex;flex-wrap:wrap;gap:1em;align-items:center;justify-content:space-between}
 h1{font-size:1.15em;margin:0;color:#f1f5f9} h1 span{color:#fb923c;font-size:.8em;font-weight:normal}
 .sub{font-size:.72em;color:#94a3b8}
 main{max-width:80rem;margin:0 auto;padding:1.2em;display:grid;gap:1.2em}
 .card{background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:1.2em;box-shadow:0 10px 30px -10px rgba(0,0,0,.65)}
-.card{scroll-margin-top:calc(var(--headerH,4.5em) + 8.5em)}.card h2{font-size:1em;margin:.1em 0 .9em;color:#f1f5f9;border-left:3px solid #ea580c;padding-left:.55em;letter-spacing:.02em}.card h3{font-size:.85em;margin:1.1em 0 .45em;color:#fdba74;letter-spacing:.06em}.card p{margin:.45em 0}.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:.15em 1.4em;margin:.5em 0}.metaGrid p{margin:.15em 0}.subClock{color:#cbd5e1;font-size:.92em}.subClock b{color:#f1f5f9;font-weight:600}.ctlGroup{border:1px solid rgba(148,163,184,.14);border-radius:.8em;padding:.7em .8em;background:rgba(2,6,23,.35)}.ctlGroup>h3{margin:0 0 .5em}.ctlGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:.8em}.ctlRow{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}.ctlRow label{display:inline-flex;align-items:center;gap:.4em;font-size:.88em;color:#cbd5e1}#status{min-height:1.7em;margin-top:.6em}#cal{overflow-x:auto}#cal table{min-width:40rem}#cal td{vertical-align:top;height:4.2em}#cal td small{color:#94a3b8;font-size:.72em}.tier .note{line-height:1.5}#legacyDetail{margin-top:1em;border-top:1px solid rgba(148,163,184,.18);padding-top:.8em}#legacyDetail>h3:first-child{margin-top:0}.kpi span{display:block;line-height:1.5}.kpi b{margin:.1em 0}details.card>summary{padding:.1em 0}details.card[open]>summary{margin-bottom:.7em}
+.card{scroll-margin-top:calc(var(--headerH,7em) + .8em)}.card h2{font-size:1em;margin:.1em 0 .9em;color:#f1f5f9;border-left:3px solid #ea580c;padding-left:.55em;letter-spacing:.02em}.card h3{font-size:.85em;margin:1.1em 0 .45em;color:#fdba74;letter-spacing:.06em}.card p{margin:.45em 0}.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:.15em 1.4em;margin:.5em 0}.metaGrid p{margin:.15em 0}.subClock{color:#cbd5e1;font-size:.92em}.subClock b{color:#f1f5f9;font-weight:600}.ctlGroup{border:1px solid rgba(148,163,184,.14);border-radius:.8em;padding:.7em .8em;background:rgba(2,6,23,.35)}.ctlGroup>h3{margin:0 0 .5em}.ctlGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:.8em}.ctlRow{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}.ctlRow label{display:inline-flex;align-items:center;gap:.4em;font-size:.88em;color:#cbd5e1}#status{min-height:1.7em;margin-top:.6em}#cal{overflow-x:auto}#cal table{min-width:40rem}#cal td{vertical-align:top;height:4.2em}#cal td small{color:#94a3b8;font-size:.72em}.tier .note{line-height:1.5}#legacyDetail{margin-top:1em;border-top:1px solid rgba(148,163,184,.18);padding-top:.8em}#legacyDetail>h3:first-child{margin-top:0}.kpi span{display:block;line-height:1.5}.kpi b{margin:.1em 0}details.card>summary{padding:.1em 0}details.card[open]>summary{margin-bottom:.7em}
 .big{font-size:clamp(1.5em,4vw,2.6em);font-weight:700;font-family:ui-monospace,monospace;color:#fff;line-height:1.25}
 .mainHead{display:block;width:100%;margin-top:.55em}
 /* メイン時計行: 日付・時刻と火点名・帯のみ（太陽時角・経度緯度は四階層見出し行） */
@@ -22,8 +22,8 @@ main{max-width:80rem;margin:0 auto;padding:1.2em;display:grid;gap:1.2em}
 .dateTime{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1em .7em;min-width:0}
 .mainSiteLine{margin:.3em 0 .1em;line-height:1.5}
 /* フロー: 2段組。上段=時刻操作（ワープボタン）、下段=状態バッジ・紀年月日時刻・火点。重要情報は本体と被らせてよい */
-#stickyClock{position:fixed;top:calc(var(--headerH,4.5em) + .5em);left:50%;transform:translate(-50%,-160%);width:min(80rem,calc(100% - 1.4em));z-index:39;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:.35em;font-size:clamp(.95em,2.2vw,1.2em);font-weight:700;color:#fff;line-height:1.35;background:rgba(15,20,32,.94);backdrop-filter:blur(12px);border:1px solid rgba(251,146,60,.45);border-radius:.8em;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);padding:.45em .85em;opacity:0;visibility:hidden;pointer-events:none;transition:transform .18s ease,opacity .18s ease,visibility .18s}
-#stickyClock.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
+#stickyClock{position:sticky;top:0;z-index:40;width:min(80rem,calc(100% - 1.4em));margin:.5em auto 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:.35em;font-size:clamp(.95em,2.2vw,1.2em);font-weight:700;color:#fff;line-height:1.35;background:rgba(15,20,32,.94);backdrop-filter:blur(12px);border:1px solid rgba(251,146,60,.45);border-radius:.8em;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);padding:.45em .85em;opacity:1;visibility:visible;pointer-events:auto}
+#stickyClock.show{opacity:1;visibility:visible;pointer-events:auto}
 .flowInfo{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .8em;min-width:0}
 .flowState{flex:0 0 auto;font-size:.78em;font-weight:700;color:#fff;background:rgba(234,88,12,.38);border:1.5px solid #fb923c;border-left:6px solid #fb923c;border-radius:.35em;padding:.18em .85em .18em .65em;white-space:nowrap;cursor:default;user-select:none}
 .flowState.sim{background:rgba(139,92,246,.38);border-color:#c4b5fd;border-left-color:#c4b5fd}
@@ -32,14 +32,28 @@ main{max-width:80rem;margin:0 auto;padding:1.2em;display:grid;gap:1.2em}
 .flowTime{color:#fff}
 #stickyLeap{color:#facc15}
 #stickySite{font-size:.78em;font-weight:700;color:#fdba74;white-space:nowrap}
-#stickyCoord{margin-left:auto;flex:0 0 auto;font-size:.72em;font-weight:400;color:#94a3b8;font-family:ui-monospace,monospace;white-space:nowrap}
-/* 時刻操作: フロー上段にまとめ、狭い画面では横スクロール */
+#stickyExtra{font-size:.78em;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#stickyCoord{order:2;margin-left:auto;flex:0 0 auto;font-size:.72em;font-weight:400;color:#94a3b8;font-family:ui-monospace,monospace;white-space:nowrap}
+/* 時刻操作: フロー上段にまとめ、狭い画面では折り返す（JST/MTC併記は次の行） */
 .flowControls{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.3em;font-size:.72em;font-weight:400;padding-bottom:.35em;border-bottom:1px solid rgba(100,116,139,.28)}
+.flowControlRow{display:contents}
 .flowControls button{margin:0;min-height:36px;padding:.32em .7em;white-space:nowrap;flex:0 0 auto;font-size:1em}
 .flowControls select,.flowControls input{padding:.32em .45em;white-space:nowrap;flex:0 0 auto;font-size:1em}
 .flowControls input[type="datetime-local"]{min-width:11.5em}
-.flowSubClock{flex:0 0 auto;white-space:nowrap;color:#718096;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:.95em;padding:0 .2em}
-@media(max-width:900px){.flowControls{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.35em;scrollbar-width:thin}}
+.flowSubClock{order:1;flex:0 0 auto;white-space:nowrap;color:#718096;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:.95em;padding:0 .2em}
+/* 狭い画面では操作行は1行のまま横スクロール（潰さない）、JST/MTC併記だけ次の行へ回す */
+@media(max-width:900px){
+.flowControls{flex-direction:column;flex-wrap:nowrap;align-items:stretch;row-gap:.25em;padding-bottom:.35em}
+.flowControlRow{display:flex;flex-wrap:nowrap;align-items:center;gap:.3em;overflow-x:auto;scrollbar-width:thin;padding-bottom:.15em}
+.flowControls button,.flowControls select,.flowControls input{flex:0 0 auto}
+.flowSubClock{flex:0 0 auto;white-space:normal;overflow-wrap:anywhere;padding:.05em .2em 0}
+}
+@media(max-width:640px){
+.flowInfo{row-gap:.2em}
+.flowDateTime{white-space:normal;min-width:0}
+#stickySite{white-space:normal}
+.flowControls input[type="datetime-local"]{min-width:min(11.5em,100%)}
+}
 .mainSite{color:#fdba74;font-weight:700;font-size:1.08em;margin:.35em 0 .25em;white-space:nowrap}
 button{cursor:pointer;pointer-events:auto;position:relative;z-index:1;touch-action:manipulation;min-height:44px;-webkit-tap-highlight-color:rgba(251,146,60,.4);background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:.55em;padding:.55em .9em;font-size:.85em;margin:.2em;transition:background .15s,transform .05s}
 button:hover{background:#334155} button:active{transform:scale(.96)}
@@ -129,12 +143,12 @@ nav.toc{display:flex;flex-wrap:wrap;gap:.4em}nav.toc a{color:#fdba74;text-decora
 .progress{height:.55em;background:#1e293b;border-radius:999px;overflow:hidden;margin:.35em 0 .7em}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#ea580c,#facc15);border-radius:999px}
 .kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:.7em;margin-top:.8em}.kpi{border:1px solid #1e293b;border-radius:.8em;padding:.7em;background:rgba(2,6,23,.45)}.kpi b{display:block;font-size:1.05em;color:#fdba74}.kpi span{font-size:.78em;color:#94a3b8}.kpi span.nextSol{color:#fb923c;font-weight:700}
 details.card>summary{cursor:pointer;font-weight:700;color:#f1f5f9}details.card>summary:hover{color:#fdba74}
-@media print{header{position:static}#stickyClock{display:none!important}button,nav.toc{display:none!important}body{background:#fff;color:#111}.card{box-shadow:none;border-color:#ccc;background:#fff}}
+@media print{.pageHead{position:static}#stickyClock{display:none!important}button,nav.toc{display:none!important}body{background:#fff;color:#111}.card{box-shadow:none;border-color:#ccc;background:#fff}}
 @media(max-width:640px){main{padding:.7em}.card{padding:.9em}td,th{min-width:2em;padding:.3em;font-size:.85em}#warps button{font-size:.72em;padding:.55em .05em}.clockGroup{gap:.7em .6em}.clockGroup .big{font-size:clamp(.95em,4.2vw,1.3em)}.mainSiteLine .mainSite{font-size:.85em;white-space:normal}.siteCoord{padding:.08em .45em}.tierHead .hourAngleEllipse{padding:.15em .9em}}
 
 /* 視覚階層: 状態・四階層・日付時刻・次回イベントを主、注記・座標・テレメトリを従にする */
 body{color:#c3cedd}
-header .sub{color:#7e8da1;font-size:.68em}
+.pageHead .sub{color:#7e8da1;font-size:.68em}
 nav.toc a{color:#aebbd0;border-color:rgba(100,116,139,.45)}
 nav.toc a:hover{color:#fdba74}
 .card{background:rgba(13,18,29,.78);border-color:rgba(100,116,139,.16)}
@@ -198,9 +212,9 @@ details.card>summary{color:#aebbd0}
 </style>
 </head>
 <body>
-<header><div><h1>石氏火星曆 <span>エアリー0（本初）標準・重日食紀元暦</span></h1><div class="sub">重朔定朔月・十九中気定気置閏・春分0月・紀90年／エアリー0（本初）子午線・日付変更線対蹠点</div></div><nav class="toc"><a href="#mainCard">暦</a><a href="#leapCard">無気時</a><a href="#sitesCard">火点</a><a href="#figCard">図</a><a href="#calCard">七曜表</a></nav></header>
-<div id="stickyClock" role="region" aria-label="フロー（時刻操作・状態・紀・時刻・火点）"><div class="flowControls" aria-label="時刻操作"><button type="button" id="nowBtn" title="現在時刻へ戻る">↩ 現在時刻へ</button><button type="button" id="playBtn">再生</button><select id="speed" aria-label="再生速度"><option value="-10">×-10</option><option value="-1">×-1</option><option value="1" selected>×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1000</option></select><input id="jump" type="datetime-local" step="1" aria-label="JST日時"><button type="button" id="jumpBtn">JST移動</button><button type="button" id="epochBtn">上元ワープ</button><button type="button" id="shareBtn" title="現在表示を共有URLに">共有URL</button><span class="flowSubClock" title="併記（表示のみ）">JST <span id="flowJst"></span>／MTC <span id="flowMtc"></span></span><span id="stickyCoord"></span></div><div class="flowInfo"><span id="stickyState" class="flowState" title="現在の状態（表示のみ）">● 現在時刻 表示中</span><span class="flowDateTime"><span id="stickyDate"></span><span class="flowTime"><span id="stickyAmt"></span><span id="stickyLeap"></span></span></span><span id="stickySite"></span></div></div>
+<div id="stickyClock" role="region" aria-label="フロー（時刻操作・状態・紀・時刻・火点）"><div class="flowControls" aria-label="時刻操作"><div class="flowControlRow"><button type="button" id="nowBtn" title="現在時刻へ戻る">↩ 現在時刻へ</button><button type="button" id="playBtn">再生</button><select id="speed" aria-label="再生速度"><option value="-10">×-10</option><option value="-1">×-1</option><option value="1" selected>×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1000</option></select><input id="jump" type="datetime-local" step="1" aria-label="JST日時"><button type="button" id="jumpBtn">JST移動</button><button type="button" id="epochBtn">上元ワープ</button><button type="button" id="shareBtn" title="現在表示を共有URLに">共有URL</button><span id="stickyCoord"></span></div><span class="flowSubClock" title="併記（表示のみ）">JST <span id="flowJst"></span>／MTC <span id="flowMtc"></span></span></div><div class="flowInfo"><span id="stickyState" class="flowState" title="現在の状態（表示のみ）">● 現在時刻 表示中</span><span class="flowDateTime"><span id="stickyDate"></span><span class="flowTime"><span id="stickyAmt"></span><span id="stickyLeap"></span></span></span><span id="stickySite"></span><span id="stickyExtra"></span></div></div>
 <main>
+<div class="pageHead"><div><h1>石氏火星曆 <span>エアリー0（本初）標準・重日食紀元暦</span></h1><div class="sub">重朔定朔月・十九中気定気置閏・春分0月・紀90年／エアリー0（本初）子午線・日付変更線対蹠点</div></div><nav class="toc"><a href="#mainCard">暦</a><a href="#leapCard">無気時</a><a href="#sitesCard">火点</a><a href="#figCard">図</a><a href="#calCard">七曜表</a></nav></div>
 <noscript><div class="card">JavaScriptが無効なためボタンが動作しません。ブラウザで開くか、JavaScriptを有効にしてください。</div></noscript>
 <div class="card" id="mainCard"><div id="tierTop">計算中…</div><div id="main">計算中…</div><div id="legacyDetail">計算中…</div></div>
 <div id="status" class="note" aria-live="polite"></div>
@@ -487,6 +501,26 @@ function stepEraYear(eraDelta,yearDelta){
   warpToEraYear(Math.floor(totalYear/90),mod(totalYear,90));
 }
 function ganzhi(n){return GAN[mod(n,10)]+ZHI[mod(n,12)];}
+function stemOf(n){return ganzhi(n)+YAO[mod(n,7)]+MANSION[mod(n,28)];}
+// バナー橙字（火点）の次に白字で出す通算四階層・節気・重朔/重満。
+// 節気は現節気の開始からの経過日数、開始が本日なら節気名と本日の現地時刻。
+// 重朔/重満は次回の近い方までの日数、本日ならその現地時刻。時刻にAMTとは書かない。
+let bannerState=null;
+function updateBannerExtra(jd,zone){
+  const el=document.getElementById("stickyExtra");
+  if(!el||!bannerState)return;
+  const totalDay=Math.floor(solCoord(jd));
+  const totalHour=atomicFrameIndex(jd)-atomicFrameIndex(EPOCH_JD);
+  const termTxt=Math.floor(solCoord(bannerState.termJd))===totalDay
+    ?`${bannerState.termName}本日${amtAt(bannerState.termJd,zone).textPlain}`
+    :`節気${((jd-bannerState.termJd)/SOL_DAYS).toFixed(2)}日`;
+  const doubleTxt=Math.floor(solCoord(bannerState.doubleJd))===totalDay
+    ?`${bannerState.doubleName}本日${amtAt(bannerState.doubleJd,zone).textPlain}`
+    :`${bannerState.doubleName}迄${((bannerState.doubleJd-jd)/SOL_DAYS).toFixed(2)}日`;
+  el.textContent=`石氏第${bannerState.era}紀 ${bannerState.year}${stemOf(bannerState.year)}年 `+
+    `${bannerState.monthIdx}${stemOf(bannerState.monthIdx)}月 ${totalDay}${stemOf(totalDay)}日 `+
+    `${totalHour}${stemOf(totalHour)}時、${termTxt}、${doubleTxt}`;
+}
 function fmtJST(jd){const ms=(jd-2440587.5)*86400000-69184; // JD_TDB→UTC: TT-UTC=69.184sを引く
   const d=new Date(ms+9*3600000),pad=n=>String(n).padStart(2,"0"),y=d.getUTCFullYear();
   const ys=y<=0?`紀元前${1-y}年`:String(y);
@@ -941,6 +975,11 @@ function render(jd){
   const nextDoubleJdMain=findDouble(jd,0,1);
   const prevDoubleFullJdMain=findDouble(jd,0.5,-1);
   const nextDoubleFullJdMain=findDouble(jd,0.5,1);
+  const nearerDoubleIsNew=nextDoubleJdMain<=nextDoubleFullJdMain;
+  bannerState={era:m.era,year:m.year,monthIdx:m.idx,termName:term24,termJd:curTermJdMain,
+    doubleName:nearerDoubleIsNew?"重朔":"重満",
+    doubleJd:nearerDoubleIsNew?nextDoubleJdMain:nextDoubleFullJdMain};
+  updateBannerExtra(jd,zone);
   // ワープ差分は各ボタン内に符号付き数値のみで表示する（単位は書かない）。
   // ボタン要素自体は差し替えず数値だけ更新し、クリック可能性を維持する。
   document.querySelectorAll("#warps button[data-warp]").forEach(btn=>{
@@ -1006,7 +1045,6 @@ function render(jd){
     const sizeLabel=m.len>=35?"大の月":m.len===34?"中の月":"小の月";
     const totalHour=atomicFrameIndex(jd)-atomicFrameIndex(EPOCH_JD);
     const tier=(title,idx,stem,note)=>`<div class="tier"><div class="note">${title} #${idx}</div><b>${stem}</b><div class="note">${note}</div></div>`;
-    const stemOf=n=>ganzhi(n)+YAO[mod(n,7)]+MANSION[mod(n,28)];
     document.getElementById("tierTop").innerHTML=
      `<h3 class="tierHead"><span class="badge${curJd?" sim":""}">${curJd?("シミュレーション時刻 "+playbackState()):"現在時刻 表示中"}</span><span class="hourAngleEllipse" title="太陽時角（目安）"><span class="haLabel">太陽時角</span><span id="mainHourAngle">${hourAngleDeg.toFixed(2)}°</span></span><span class="siteCoord">東経 ${lon.toFixed(2)}°／緯度 ${latMain.toFixed(2)}°</span></h3>`+
      `<div class="tierGrid">`+
@@ -1272,11 +1310,8 @@ window.addEventListener("scroll",()=>updateStickyClock(),{passive:true});
 // ヘッダー高さは実測してCSS変数に入れるので、折り返しで高さが変わっても競合しない。
 function updateStickyClock(){
   const bar=document.getElementById("stickyClock");if(!bar)return;
-  const header=document.querySelector("header");
-  const headerH=header?header.offsetHeight:0;
-  document.documentElement.style.setProperty("--headerH",headerH+"px");
-  const head=document.querySelector(".mainHead");
-  bar.classList.toggle("show",!!head&&head.getBoundingClientRect().bottom<=headerH+4);
+  document.documentElement.style.setProperty("--headerH",bar.offsetHeight+"px");
+  bar.classList.add("show");
 }
 // 100ms更新: メイン時刻（秒の小数）は文字だけを書き換える軽量更新にし、
 // DOM要素を差し替えないためクリック・タップを妨げない。
@@ -1295,6 +1330,7 @@ function updateMainClock(jd){
   if(stickyAmtEl)stickyAmtEl.textContent=amt.textFrac;
   const stickyLeapEl=document.getElementById("stickyLeap");
   if(stickyLeapEl)stickyLeapEl.textContent=amt.leap?" ⚡":"";
+  updateBannerExtra(jd,zone);
   const mtcH=mod(solCoord(jd),1)*24;
   const haEl=document.getElementById("mainHourAngle");
   if(haEl)haEl.textContent=((mod(mtcH+lon/15+eotDeg(jd)*4/60,24)-12)*15).toFixed(2)+"°";
