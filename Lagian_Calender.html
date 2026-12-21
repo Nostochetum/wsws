@@ -6,13 +6,13 @@
 <title>石氏火星曆 Kalendae Martis Lagianae</title>
 <style>
 *{box-sizing:border-box}
-body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
+html,body{max-width:100%;overflow-x:clip}body{line-height:1.6;font-family:"Noto Sans JP",Inter,sans-serif;background:#06080e;background-image:radial-gradient(circle at 18% 12%,rgba(234,88,12,.08),transparent 42%),radial-gradient(circle at 85% 22%,rgba(139,92,246,.08),transparent 45%);color:#e2e8f0;margin:0;padding:0 0 3em}
 .pageHead{background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:.9em 1.2em;display:flex;flex-wrap:wrap;gap:1em;align-items:center;justify-content:space-between}
 h1{font-size:1.15em;margin:0;color:#f1f5f9} h1 span{color:#fb923c;font-size:.8em;font-weight:normal}
 .sub{font-size:.72em;color:#94a3b8}
-main{max-width:80rem;margin:0 auto;padding:1.2em;display:grid;gap:1.2em}
-.card{background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:1.2em;box-shadow:0 10px 30px -10px rgba(0,0,0,.65)}
-.card{scroll-margin-top:calc(var(--headerH,7em) + .8em)}.card h2{font-size:1em;margin:.1em 0 .9em;color:#f1f5f9;border-left:3px solid #ea580c;padding-left:.55em;letter-spacing:.02em}.card h3{font-size:.85em;margin:1.1em 0 .45em;color:#fdba74;letter-spacing:.06em}.card p{margin:.45em 0}.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:.15em 1.4em;margin:.5em 0}.metaGrid p{margin:.15em 0}.subClock{color:#cbd5e1;font-size:.92em}.subClock b{color:#f1f5f9;font-weight:600}.ctlGroup{border:1px solid rgba(148,163,184,.14);border-radius:.8em;padding:.7em .8em;background:rgba(2,6,23,.35)}.ctlGroup>h3{margin:0 0 .5em}.ctlGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:.8em}.ctlRow{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}.ctlRow label{display:inline-flex;align-items:center;gap:.4em;font-size:.88em;color:#cbd5e1}#status{min-height:1.7em;margin-top:.6em}#cal{overflow-x:auto}#cal table{min-width:40rem}#cal td{vertical-align:top;height:4.2em}#cal td small{color:#94a3b8;font-size:.72em}.tier .note{line-height:1.5}#legacyDetail{margin-top:1em;border-top:1px solid rgba(148,163,184,.18);padding-top:.8em}#legacyDetail>h3:first-child{margin-top:0}.kpi span{display:block;line-height:1.5}.kpi b{margin:.1em 0}details.card>summary{padding:.1em 0}details.card[open]>summary{margin-bottom:.7em}
+main{width:100%;max-width:80rem;margin:0 auto;padding:1.2em;display:grid;grid-template-columns:minmax(0,1fr);gap:1.2em}main>*{min-width:0;max-width:100%}
+.card{min-width:0;max-width:100%;background:rgba(15,20,32,.82);border:1px solid rgba(148,163,184,.14);border-radius:1em;padding:1.2em;box-shadow:0 10px 30px -10px rgba(0,0,0,.65)}
+.card{scroll-margin-top:calc(var(--headerH,7em) + .8em)}.card h2{font-size:1em;margin:.1em 0 .9em;color:#f1f5f9;border-left:3px solid #ea580c;padding-left:.55em;letter-spacing:.02em}.card h3{font-size:.85em;margin:1.1em 0 .45em;color:#fdba74;letter-spacing:.06em}.card p{margin:.45em 0}.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16em,100%),1fr));gap:.15em 1.4em;margin:.5em 0}.metaGrid p{margin:.15em 0}.subClock{color:#cbd5e1;font-size:.92em}.subClock b{color:#f1f5f9;font-weight:600}.ctlGroup{border:1px solid rgba(148,163,184,.14);border-radius:.8em;padding:.7em .8em;background:rgba(2,6,23,.35)}.ctlGroup>h3{margin:0 0 .5em}.ctlGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr));gap:.8em}.ctlRow{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}.ctlRow label{display:inline-flex;align-items:center;gap:.4em;font-size:.88em;color:#cbd5e1}#status{min-height:1.7em;margin-top:.6em}#cal{overflow-x:auto;max-width:100%}#cal table{min-width:40rem}#cal td{vertical-align:top;height:4.2em}#cal td small{color:#94a3b8;font-size:.72em}.tier .note{line-height:1.5}#legacyDetail{margin-top:1em;border-top:1px solid rgba(148,163,184,.18);padding-top:.8em}#legacyDetail>h3:first-child{margin-top:0}.kpi span{display:block;line-height:1.5}.kpi b{margin:.1em 0}details.card>summary{padding:.1em 0}details.card[open]>summary{margin-bottom:.7em}
 .big{font-size:clamp(1.5em,4vw,2.6em);font-weight:700;font-family:ui-monospace,monospace;color:#fff;line-height:1.25}
 .mainHead{display:block;width:100%;margin-top:.55em}
 /* メイン時計行: 日付・時刻と火点名・帯のみ（太陽時角・経度緯度は四階層見出し行） */
@@ -22,8 +22,9 @@ main{max-width:80rem;margin:0 auto;padding:1.2em;display:grid;gap:1.2em}
 .dateTime{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1em .7em;min-width:0}
 .mainSiteLine{margin:.3em 0 .1em;line-height:1.5}
 /* フロー: 2段組。上段=時刻操作（ワープボタン）、下段=状態バッジ・紀年月日時刻・火点。重要情報は本体と被らせてよい */
-#stickyClock{position:sticky;top:0;z-index:40;width:min(80rem,calc(100% - 1.4em));margin:.5em auto 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:.35em;font-size:clamp(.95em,2.2vw,1.2em);font-weight:700;color:#fff;line-height:1.35;background:rgba(15,20,32,.94);backdrop-filter:blur(12px);border:1px solid rgba(251,146,60,.45);border-radius:.8em;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);padding:.45em .85em;opacity:1;visibility:visible;pointer-events:auto}
+#stickyClock{position:sticky;top:0;z-index:40;width:calc(100% - 1.4em);max-width:80rem;margin:.5em auto 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:.35em;font-size:clamp(.95em,2.2vw,1.2em);font-weight:700;color:#fff;line-height:1.35;background:rgba(15,20,32,.94);backdrop-filter:blur(12px);border:1px solid rgba(251,146,60,.45);border-radius:.8em;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);padding:.45em .85em;opacity:1;visibility:visible;pointer-events:auto}
 #stickyClock.show{opacity:1;visibility:visible;pointer-events:auto}
+@media(max-width:640px){#stickyClock{width:calc(100% - .8em);margin:.4em auto 0;padding:.4em .55em}}
 .flowInfo{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .8em;min-width:0}
 .flowState{flex:0 0 auto;font-size:.78em;font-weight:700;color:#fff;background:rgba(234,88,12,.38);border:1.5px solid #fb923c;border-left:6px solid #fb923c;border-radius:.35em;padding:.18em .85em .18em .65em;white-space:nowrap;cursor:default;user-select:none}
 .flowState.sim{background:rgba(139,92,246,.38);border-color:#c4b5fd;border-left-color:#c4b5fd}
@@ -64,7 +65,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #warps button.warpDel:hover{background:rgba(34,211,238,.25)}
 #warps button.warpDouble{background:rgba(203,178,234,.18);border-color:rgba(216,199,242,.65);color:#e3d5f7;font-weight:700}
 #warps button.warpDouble:hover{background:rgba(203,178,234,.32)}
-#warps{display:grid;grid-template-columns:repeat(4,1fr);gap:.3em;margin-top:.6em}
+#warps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3em;margin-top:.6em}
 #warps button{margin:0;padding:.55em .2em;white-space:nowrap}
 #warps .warpDiff{font-variant-numeric:tabular-nums;opacity:.92}
 #satInfo .satPhi{color:#fde047}
@@ -110,23 +111,23 @@ select,input{background:#0d111a;color:#e2e8f0;border:1px solid #334155;border-ra
 .orbitPopup{position:absolute;z-index:5;pointer-events:none;max-width:88%;padding:.45em .7em;border-radius:.6em;background:rgba(2,6,23,.92);border:1px solid rgba(251,146,60,.65);color:#ffedd5;font-size:.85em;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transition:opacity .12s}
 .orbitPopup.show{opacity:1}
 .orbitLists{margin-top:.6em;border:1px solid rgba(100,116,139,.22);border-radius:.7em;padding:.5em .6em;background:rgba(2,6,23,.35)}
-.orbitGrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:.1em .7em;font-size:.78em;line-height:1.5;color:#93a5bb}
+.orbitGrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.1em .7em;font-size:.78em;line-height:1.5;color:#93a5bb}
 .orbitGrid.chuki{margin-top:.35em;padding-top:.35em;border-top:1px solid rgba(216,199,242,.18)}
 .orbitGrid li{display:flex;justify-content:flex-start;gap:0;white-space:nowrap;min-width:0}
 .orbitGrid li b{font-weight:600;color:#fde68a;flex:0 0 2.9em}
 .orbitGrid.chuki li b{color:#d8c7f2}
 .orbitGrid li span{font-family:ui-monospace,monospace;font-size:.92em;white-space:pre;text-align:left}
 .orbitGrid li.active,.orbitGrid li.active b,.orbitGrid li.active span{color:#4ade80;font-weight:800}
-@media(max-width:640px){.orbitGrid{grid-template-columns:repeat(2,1fr)}}
-.figGrid{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;align-items:start;margin-top:.8em}
+@media(max-width:640px){.orbitGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.orbitGrid li{overflow:hidden}}
+.figGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2em;align-items:start;margin-top:.8em}
 .figPanel{margin:0;min-width:0}
 .figPanel figcaption{font-size:.9em;color:#f1f5f9;margin-bottom:.5em;font-weight:600}
 .figPanel .canvasWrap{height:100%;min-height:20em;margin-top:0}
-@media(max-width:900px){.figGrid{grid-template-columns:1fr}}
-.tierGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:.8em}.tier{border:1px solid #1e293b;border-radius:.8em;padding:.8em;background:rgba(2,6,23,.45)}.tier b{font-size:1.15em;color:#fdba74}.badge{display:inline-block;border:1px solid #334155;border-radius:999px;padding:.15em .7em;margin:.15em;font-size:.8em}.telGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.6em}.telGrid div{border:1px solid #1e293b;border-radius:.7em;padding:.6em;background:rgba(2,6,23,.4)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:1.2em}
-.siteGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.7em}
-@media(max-width:760px){.siteGrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.figGrid{grid-template-columns:minmax(0,1fr)}}
+.tierGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11em,100%),1fr));gap:.8em}.tier{border:1px solid #1e293b;border-radius:.8em;padding:.8em;background:rgba(2,6,23,.45)}.tier b{font-size:1.15em;color:#fdba74}.badge{display:inline-block;border:1px solid #334155;border-radius:999px;padding:.15em .7em;margin:.15em;font-size:.8em}.telGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13em,100%),1fr));gap:.6em}.telGrid div{border:1px solid #1e293b;border-radius:.7em;padding:.6em;background:rgba(2,6,23,.4)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20em,100%),1fr));gap:1.2em}
+.siteGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7em}
+@media(max-width:760px){.siteGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .siteTime{margin:0;text-align:left;line-height:1.45;background:rgba(2,6,23,.45)}
 .siteTime .siteName{display:block;font-weight:700;color:#f1f5f9}
 .siteTime .siteAmt{display:block;font-family:ui-monospace,monospace;font-size:1.05em;color:#fdba74}
@@ -141,7 +142,7 @@ select,input{background:#0d111a;color:#e2e8f0;border:1px solid #334155;border-ra
 
 nav.toc{display:flex;flex-wrap:wrap;gap:.4em}nav.toc a{color:#fdba74;text-decoration:none;border:1px solid #334155;border-radius:999px;padding:.35em .8em;font-size:.82em;background:rgba(2,6,23,.45)}nav.toc a:hover{background:#1e293b}
 .progress{height:.55em;background:#1e293b;border-radius:999px;overflow:hidden;margin:.35em 0 .7em}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#ea580c,#facc15);border-radius:999px}
-.kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:.7em;margin-top:.8em}.kpi{border:1px solid #1e293b;border-radius:.8em;padding:.7em;background:rgba(2,6,23,.45)}.kpi b{display:block;font-size:1.05em;color:#fdba74}.kpi span{font-size:.78em;color:#94a3b8}.kpi span.nextSol{color:#fb923c;font-weight:700}
+.kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:.7em;margin-top:.8em}.kpi{border:1px solid #1e293b;border-radius:.8em;padding:.7em;background:rgba(2,6,23,.45)}.kpi b{display:block;font-size:1.05em;color:#fdba74}.kpi span{font-size:.78em;color:#94a3b8}.kpi span.nextSol{color:#fb923c;font-weight:700}
 details.card>summary{cursor:pointer;font-weight:700;color:#f1f5f9}details.card>summary:hover{color:#fdba74}
 @media print{.pageHead{position:static}#stickyClock{display:none!important}button,nav.toc{display:none!important}body{background:#fff;color:#111}.card{box-shadow:none;border-color:#ccc;background:#fff}}
 @media(max-width:640px){main{padding:.7em}.card{padding:.9em}td,th{min-width:2em;padding:.3em;font-size:.85em}#warps button{font-size:.72em;padding:.55em .05em}.clockGroup{gap:.7em .6em}.clockGroup .big{font-size:clamp(.95em,4.2vw,1.3em)}.mainSiteLine .mainSite{font-size:.85em;white-space:normal}.siteCoord{padding:.08em .45em}.tierHead .hourAngleEllipse{padding:.15em .9em}}
@@ -208,7 +209,7 @@ button:hover{color:#fff}
 #stickyCoord{color:#718096}
 details.card>summary{color:#aebbd0}
 .ctlGroup>h3{color:#9fb0c3}
-@media(max-width:640px){#mainCard{padding:.95em}.tierGrid{grid-template-columns:repeat(2,1fr);gap:.5em}.tier{padding:.6em}.tier b{font-size:1.05em}.tierHead{gap:.35em .5em}}
+@media(max-width:640px){#mainCard{padding:.95em}.tierGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}.tier{padding:.6em}.tier b{font-size:1.05em}.tierHead{gap:.35em .5em}}
 </style>
 </head>
 <body>
@@ -1006,7 +1007,7 @@ function render(jd){
   const nextDoubleFullJdMain=findDouble(jd,0.5,1);
   const nearerDoubleIsNew=nextDoubleJdMain<=nextDoubleFullJdMain;
   const doubleFullJds=doubleFullEventsInMonth(m);
-  bannerState={era:m.era,year:m.year,monthIdx:m.idx,termJd:curTermJdMain,
+  bannerState={era:m.era,year:m.year,monthIdx:m.idx,day:totalSol,termJd:curTermJdMain,
     // 当日候補は現節気・次節気の開始と、今月の重朔・重満そのもの。
     // 前回／次回探索はイベントちょうどを除外するので、当日判定には使わない。
     termEvents:[{name:TERMS24[mod(termEv.idx,24)],jd:curTermJdMain},
@@ -1363,6 +1364,10 @@ function updateStickyClock(){
 // 全体再描画は現在時刻モードでは分が変わった時、再生中は1秒ごとに行う。
 function updateMainClock(jd){
   const el=document.getElementById("mainAmt");if(!el)return;
+  // 暦日が替わったら全体再描画する。軽量更新だけではバナーの紀・年月と
+  // 節気・重朔/重満の当日候補が前日のまま最大1分残り、月首0日や節気当日に
+  // 開いたまま跨いだ場合に当日表示が遅れてしまうため。
+  if(bannerState&&Math.floor(solCoord(jd))!==bannerState.day)tick();
   const lonRaw=parseFloat(document.getElementById("lon").value)||0;
   const lon=normalizeLon(lonRaw);
   const zone=Math.max(-12,Math.min(12,Math.round(lon/15)));
