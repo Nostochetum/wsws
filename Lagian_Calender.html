@@ -215,7 +215,7 @@ details.card>summary{color:#aebbd0}
 <body>
 <div id="stickyClock" role="region" aria-label="フロー（時刻操作・状態・紀・時刻・火点）"><div class="flowControls" aria-label="時刻操作"><div class="flowControlRow"><button type="button" id="nowBtn" title="現在時刻へ戻る">↩ 現在時刻へ</button><button type="button" id="playBtn">再生</button><select id="speed" aria-label="再生速度"><option value="-10">×-10</option><option value="-1">×-1</option><option value="1" selected>×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1000</option></select><input id="jump" type="datetime-local" step="1" aria-label="JST日時"><button type="button" id="jumpBtn">JST移動</button><button type="button" id="epochBtn">上元ワープ</button><button type="button" id="shareBtn" title="現在表示を共有URLに">共有URL</button><span id="stickyCoord"></span></div><span class="flowSubClock" title="併記（表示のみ）">JST <span id="flowJst"></span>／MTC <span id="flowMtc"></span></span></div><div class="flowInfo"><span id="stickyState" class="flowState" title="現在の状態（表示のみ）">● 現在時刻 表示中</span><span class="flowDateTime"><span id="stickyDate"></span><span class="flowTime"><span id="stickyAmt"></span><span id="stickyLeap"></span></span></span><span id="stickySite"></span><span id="stickyExtra"></span></div></div>
 <main>
-<div class="pageHead"><div><h1>石氏火星曆 <span>エアリー0（本初）標準・重日食紀元暦</span></h1><div class="sub">重朔定朔月・十九中気定気置閏・春分0月・紀90年／エアリー0（本初）子午線・日付変更線対蹠点</div></div><nav class="toc"><a href="#mainCard">暦</a><a href="#leapCard">無気時</a><a href="#sitesCard">火点</a><a href="#figCard">図</a><a href="#calCard">七曜表</a></nav></div>
+<div class="pageHead"><div><h1>石氏火星曆 <span>エアリー0（本初）標準・重日食紀元暦</span></h1><div class="sub">重朔定朔月・十九中気定気置閏・春分0月・交点回帰紀（約59年）／エアリー0（本初）子午線・日付変更線対蹠点</div></div><nav class="toc"><a href="#mainCard">暦</a><a href="#leapCard">無気時</a><a href="#sitesCard">火点</a><a href="#figCard">図</a><a href="#calCard">七曜表</a></nav></div>
 <noscript><div class="card">JavaScriptが無効なためボタンが動作しません。ブラウザで開くか、JavaScriptを有効にしてください。</div></noscript>
 <div class="card" id="mainCard"><div id="tierTop">計算中…</div><div id="main">計算中…</div><div id="legacyDetail">計算中…</div></div>
 <div id="status" class="note" aria-live="polite"></div>
@@ -238,7 +238,7 @@ details.card>summary{color:#aebbd0}
 <div class="card" id="calCard"><h2>七曜表<span id="calTitle"></span></h2><div class="eraWarp" aria-label="紀・年ワープ">
 <span class="warpLabel">紀・年ワープ</span>
 <label>第 <input id="eraInput" type="number" min="-99" max="99" step="1" inputmode="numeric"> 紀</label>
-<label><input id="yearInput" type="number" min="0" max="89" step="1" inputmode="numeric"> 年</label>
+<label><input id="yearInput" type="number" min="0" max="106" step="1" inputmode="numeric"> 年</label>
 <button type="button" id="eraYearWarpBtn">指定紀・年へ移動</button>
 <span class="note">月・日・時刻は可能な範囲で維持します（閏月や月長が異なる場合は最寄りの月・末日に丸めます）。</span>
 </div>
@@ -418,6 +418,62 @@ function buildEvents(fromJd,untilJd){
   S.until=untilJd;
   return S.list;
 }
+// 紀の再定義（2026-12-21裁定、交点回帰モデル）: 日食条件・資格年・
+// 春分条件（案B）は廃棄し、フォボス・ダイモス両交点位相が戻ることだけを
+// 紀の根拠とする。年首で見た交点位相の年進行は、交点退行率
+// フォボス -0.4353°/日・ダイモス -0.0176°/日と回帰年
+// 668.5921 Sol（=686.9725日）から、フォボス -60.9609°/年・
+// ダイモス +12.0907°/年。59年で両交点がほぼ戻る（位相ずれ
+// フォボス+3.4°、ダイモス-6.7°）。紀首年の位相誤差を上元紀首を原点として
+// ΔΦ・ΔΔ（-180°〜+180°に折り返し）とし、距離 D=√(ΔΦ²+ΔΔ²) で測る。
+// 次紀首は区間 [H+59, H+65] の年のうち D 最小の年（同点は早い方）。
+// 上限65年は59+6年で、6年はフォボス位相の回帰間隔。
+// 上元前は区間 [H-65, H-59] で D 最小の年（同点は早い方）を遡る。
+// 紀長は59〜65年で不定、平均約59.55年（ダイモス交点2周期）。
+const NODE_RATE_PHI=-60.9608560779; // °/年
+const NODE_RATE_DEL=12.0907165932;  // °/年
+function nodeDistance(year){
+  const wrap=x=>mod(x+180,360)-180;
+  const dPhi=wrap(NODE_RATE_PHI*year),dDel=wrap(NODE_RATE_DEL*year);
+  return Math.hypot(dPhi,dDel);
+}
+function pickEraHead(H,dir){
+  let best=null,bestD=Infinity;
+  const lo=dir>0?H+59:H-65,hi=dir>0?H+65:H-59;
+  for(let y=lo;y<=hi;y++){
+    const d=nodeDistance(y);
+    if(d<bestD){bestD=d;best=y;} // 同点は早い方を保持
+  }
+  return best;
+}
+const eraHeadsFwd=[0],eraHeadsBwd=[0]; // bwd[n]は第-n紀の紀首年
+function eraHeadYear(era){
+  if(era>=0){
+    while(eraHeadsFwd.length<=era)
+      eraHeadsFwd.push(pickEraHead(eraHeadsFwd[eraHeadsFwd.length-1],1));
+    return eraHeadsFwd[era];
+  }
+  while(eraHeadsBwd.length<=-era)
+    eraHeadsBwd.push(pickEraHead(eraHeadsBwd[eraHeadsBwd.length-1],-1));
+  return eraHeadsBwd[-era];
+}
+function eraOfYear(year){
+  if(year>=0){
+    while(eraHeadsFwd[eraHeadsFwd.length-1]<=year)eraHeadYear(eraHeadsFwd.length);
+    let lo=0,hi=eraHeadsFwd.length-1;
+    while(lo<hi){const mid=Math.ceil((lo+hi)/2);
+      if(eraHeadsFwd[mid]<=year)lo=mid;else hi=mid-1;}
+    return {era:lo,head:eraHeadsFwd[lo]};
+  }
+  while(eraHeadsBwd[eraHeadsBwd.length-1]>year)eraHeadYear(-eraHeadsBwd.length);
+  // bwdは減少列。紀首年がyear以下になる最初の添字nが第-n紀
+  // （例: year=-1、bwd=[0,-59,-118] で n=1 → 第-1紀、紀首-59年。
+  //  year=-60 では n=2 → 第-2紀、紀首-118年）。
+  let lo=0,hi=eraHeadsBwd.length-1;
+  while(lo<hi){const mid=Math.floor((lo+hi)/2);
+    if(eraHeadsBwd[mid]<=year)hi=mid;else lo=mid+1;}
+  return {era:-lo,head:eraHeadsBwd[lo]};
+}
 // 暦構築: 月列・年・置閏・紀（閏日ルールは2026-12-17廃止）
 let CALENDAR=null;
 function buildCalendar(untilJd){
@@ -483,9 +539,11 @@ function buildCalendar(untilJd){
       best.monthNum=li-1;
     }
   }
-  // 紀: 90年固定。閏日ルールは廃止（2026-12-17裁定）。
+  // 紀: 交点回帰モデル（2026-12-21裁定）。次紀首は [H+59,H+65] で
+  // 交点位相距離D最小の年。閏日ルールは廃止（2026-12-17裁定）。
   // 実在しない日を挿入せず、通算Sol・干支曜宿は実経過に一致させる。
-  months.forEach(m=>{m.era=Math.floor(m.year/90);m.yearInEra=mod(m.year,90);});
+  months.forEach(m=>{const e=eraOfYear(m.year);
+    m.era=e.era;m.yearInEra=m.year-e.head;});
   CALENDAR={from:fromJd,until:untilJd,months};
   return months;
 }
@@ -499,15 +557,19 @@ function findMonth(months,sol){
 // 閏月が対象年に無い場合は同番号の通常月へ、月長が短い場合は末日へ丸める。
 function warpToEraYear(era,yearInEra){
   era=Math.trunc(era);yearInEra=Math.trunc(yearInEra);
-  if(!isFinite(era)||!isFinite(yearInEra)||era<-99||era>99||yearInEra<0||yearInEra>89){
-    feedback("紀は-99〜99、年は0〜89の整数で指定してください");return false;
+  if(!isFinite(era)||!isFinite(yearInEra)||era<-99||era>99||yearInEra<0||yearInEra>64){
+    feedback("紀は-99〜99、年は0〜64の整数で指定してください");return false;
+  }
+  const eraLen=eraHeadYear(era+1)-eraHeadYear(era);
+  if(yearInEra>=eraLen){
+    feedback(`第${era}紀は${eraLen}年（0〜${eraLen-1}年）までです`);return false;
   }
   const jd=curJd||nowJd();
   const curMonths=buildCalendar(jd+800);
   const cur=findMonth(curMonths,Math.floor(solCoord(jd)));
   const curDay=Math.floor(solCoord(jd))-cur.start;
   const frac=mod(solCoord(jd),1);
-  const targetYear=era*90+yearInEra;
+  const targetYear=eraHeadYear(era)+yearInEra;
   // 対象年を含むまで暦を生成する（1火星年≒668.5921 Sol）
   let months=buildCalendar(EPOCH_JD+(targetYear+2)*668.5921*SOL_DAYS+2000);
   let cand=months.filter(x=>x.year===targetYear);
@@ -529,8 +591,14 @@ function warpToEraYear(era,yearInEra){
 function stepEraYear(eraDelta,yearDelta){
   const jd=curJd||nowJd();
   const m=findMonth(buildCalendar(jd+800),Math.floor(solCoord(jd)));
-  let totalYear=m.year+eraDelta*90+yearDelta;
-  warpToEraYear(Math.floor(totalYear/90),mod(totalYear,90));
+  if(yearDelta){
+    const targetYear=m.year+yearDelta,e=eraOfYear(targetYear);
+    warpToEraYear(e.era,targetYear-e.head);
+  }else{
+    const era=m.era+eraDelta;
+    const eraLen=eraHeadYear(era+1)-eraHeadYear(era);
+    warpToEraYear(era,Math.min(m.yearInEra,eraLen-1));
+  }
 }
 function ganzhi(n){return GAN[mod(n,10)]+ZHI[mod(n,12)];}
 function stemOf(n){return ganzhi(n)+YAO[mod(n,7)]+MANSION[mod(n,28)];}
@@ -1187,10 +1255,10 @@ function render(jd){
   }
 
   document.getElementById("detail").innerHTML=
-    `<p class="note">上元 JD_TDB ${EPOCH_JD}（Ls約1.09°・エアリー0（本初）正午近傍、真位相モデルでフォボス誤差−1.23分の重朔、緯度−3.8°〜−3.5°で重日食成立、モデル内定義）。`+
+    `<p class="note">上元 JD_TDB ${EPOCH_JD}（Ls約1.09°・エアリー0（本初）正午近傍、真位相モデルでフォボス誤差−1.23分の重朔、経度0°・緯度−3.8°〜−3.5°の帯でのみ重日食成立、エアリー0火点（緯度−5.1°）では不成立、モデル内定義）。`+
     `較正: J2000真位相フォボス${PHASE0_PHI}・ダイモス${PHASE0_DEL}、潮汐加速項込み。`+
     `日付判定は日付変更線（東経180°）、暦日はエアリー0（本初）正子基準で全球一意。`+
-    `閏時は全球一意の原子時枠。潮汐加速の不確定性により上元の実天位相は特定できない。月首は真位相の重朔で選定し（月長32〜37 Sol）、上元は月#0の0日。紀は90年固定で閏日はない。</p>`;
+    `閏時は全球一意の原子時枠。潮汐加速の不確定性により上元の実天位相は特定できない。月首は真位相の重朔で選定し（月長32〜37 Sol）、上元は月#0の0日。紀は交点回帰モデルで、次紀首は59〜65年後のうち両交点位相が最も戻る年、紀長は約59年・不定。閏日はない。</p>`;
 }
 let curJd=null,playing=false,lastReal=Date.now();
 function nowJd(){return Date.now()/86400000+2440587.5+69.184/86400;}
@@ -1267,7 +1335,7 @@ document.addEventListener("click",e=>{
       const sign=parseFloat(document.getElementById("warpSign").value);
       const num=parseFloat(document.getElementById("warpNum").value);
       const unit=document.getElementById("warpUnit").value;
-      const unitSol={era:90*668.5921,year:668.5921,month:34.247,day:1,hour:1/24,minute:1/1440}[unit];
+      const unitSol={era:59.553*668.5921,year:668.5921,month:34.247,day:1,hour:1/24,minute:1/1440}[unit];
       const dir=(el.id==="warpBefore"?-1:1)*sign;
       curJd=(curJd||nowJd())+dir*num*unitSol*SOL_DAYS;
     }
